@@ -1,0 +1,218 @@
+<!doctype html><html><head><meta name="robots" content="noindex, nofollow"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Limits Mastery Practice</title>
+<style>
+:root{
+  --bg:#f5f7fb; --card:#fff; --ink:#172033; --muted:#657086; --line:#d9e0eb;
+  --accent:#1d4ed8; --accent2:#eef3ff; --good:#137a45; --goodbg:#edf9f2;
+  --bad:#b42318; --badbg:#fff1f0; --warn:#8a5b00; --warnbg:#fff7df;
+  --shadow:0 10px 28px rgba(20,32,55,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.45}
+button,input{font:inherit}
+.shell{max-width:1080px;margin:0 auto;padding:18px 16px 44px}
+header{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.brand h1{font-size:clamp(1.35rem,3.2vw,2rem);margin:0 0 2px}.brand p{margin:0;color:var(--muted);font-size:.94rem}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:10px 13px;cursor:pointer;font-weight:650}
+button:hover{border-color:#aeb9cc}.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.primary:hover{filter:brightness(.96)}
+.secondary{background:var(--accent2);border-color:#cbd8ff;color:#163a9c}.danger-lite{color:#9d251e;background:#fff;border-color:#f1c3bf}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 18px}.tab{padding:12px}.tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.practice-card{padding:18px}.practice-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:12px}.type-pill{display:inline-flex;padding:5px 9px;border-radius:999px;background:var(--accent2);color:#2449a8;font-size:.82rem;font-weight:750}.score{color:var(--muted);font-size:.86rem;white-space:nowrap}.focus-note{margin-left:10px;color:var(--muted);font-size:.82rem;font-style:italic}
+.problem{background:#fbfcff;border:1px solid #e4e8f0;border-radius:14px;padding:18px 16px;margin:12px 0 14px;min-height:112px;display:flex;flex-direction:column;justify-content:center;gap:10px}.prompt-text{font-weight:680;color:#26334a}
+.math{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-size:clamp(1.28rem,3.8vw,1.75rem);line-height:1.65;display:flex;align-items:center;flex-wrap:wrap;gap:.16em;color:#111}
+.lim{display:inline-grid;grid-template-rows:auto auto;align-items:center;justify-items:center;line-height:.92;margin-right:.18em;vertical-align:middle}.lim-word{font-size:1em}.lim-sub{font-size:.52em;margin-top:.12em;white-space:nowrap}
+.frac{display:inline-grid;grid-template-rows:auto auto;align-items:center;text-align:center;vertical-align:middle;line-height:1.08;margin:0 .10em}.frac>.num{border-bottom:1.5px solid currentColor;padding:0 .14em .08em}.frac>.den{padding:.08em .14em 0}.sup{font-size:.65em;vertical-align:super}.root{white-space:nowrap}.cases{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-size:1.22rem;display:flex;align-items:center;gap:8px}.brace{font-size:4.2rem;font-weight:200;line-height:.8}.case-lines{display:grid;gap:5px}.case-line{display:grid;grid-template-columns:minmax(90px,auto) auto;gap:18px}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.choice{min-height:58px;text-align:left;display:flex;gap:10px;align-items:center;padding:10px 12px}.choice .code{min-width:30px;font-weight:850;color:#24324d}.choice .label{font-weight:600}.choice.selected{border-color:#6b8ef4;background:#f1f5ff}.choice.correct{border-color:#79be99;background:var(--goodbg)}.choice.wrong{border-color:#e9a7a1;background:var(--badbg)}
+.feedback{margin-top:14px;border-radius:12px;padding:13px 14px;display:none}.feedback.show{display:block}.feedback.good{background:var(--goodbg);border:1px solid #a8d8bc;color:#155d39}.feedback.bad{background:var(--badbg);border:1px solid #efbbb6;color:#7d211b}.feedback h3{margin:0 0 5px;font-size:1rem}.feedback p{margin:5px 0}.exact{font-family:"Cambria Math","Times New Roman",serif;font-size:1.15em;font-weight:700}.practice-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}
+.legend{margin:14px 0 0;border-top:1px solid var(--line);padding-top:12px}.legend summary{cursor:pointer;font-weight:700;color:#33415c}.legend-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px;font-size:.88rem}.legend-item{padding:7px 8px;border-radius:8px;background:#f6f8fc}.legend-item b{display:inline-block;min-width:28px}
+.types-intro{padding:16px;margin-bottom:14px}.types-intro h2{margin:0 0 4px;font-size:1.15rem}.types-intro p{margin:0;color:var(--muted)}
+.type-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.type-card{padding:15px;display:flex;flex-direction:column;gap:9px}.type-card h3{margin:0;font-size:1.02rem}.type-card p{margin:0;color:var(--muted);font-size:.9rem}.example-visual{background:#fff;border:1px solid #dfe5ef;border-radius:12px;padding:12px;min-height:122px;display:flex;flex-direction:column;justify-content:center;gap:7px;box-shadow:inset 0 0 0 1px #f7f9fc}.example-visual .mini-label{font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#758198}.example-visual .mini-question{font-size:.84rem;font-weight:700;color:#35415a}.example-visual .math{font-size:1.25rem;justify-content:center;line-height:1.55}.example-visual .graph-wrap{max-width:310px}.example-visual .cases{font-size:1rem;justify-content:center}.example-visual .brace{font-size:3.4rem}.example-visual .case-line{gap:12px}.type-bottom{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:auto}.stat{color:var(--muted);font-size:.82rem}.graph-wrap{width:100%;max-width:480px;margin:0 auto}.graph-wrap svg{width:100%;height:auto;background:white;border-radius:8px}.axis{stroke:#1c2433;stroke-width:1.4}.tick{stroke:#1c2433;stroke-width:1}.curve{fill:none;stroke:#162032;stroke-width:2.2;stroke-linecap:round}.dash{stroke:#7a8496;stroke-dasharray:5 5;stroke-width:1.2}.open{fill:#fff;stroke:#162032;stroke-width:2}.solid{fill:#162032}.graph-label{font-family:Georgia,serif;font-size:12px;fill:#48556c}
+.footer-note{margin-top:18px;color:var(--muted);font-size:.84rem;text-align:center}
+@media(max-width:720px){header{align-items:flex-start;flex-direction:column}.top-actions{justify-content:flex-start}.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.type-grid{grid-template-columns:1fr}.legend-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.practice-card{padding:14px}.math{font-size:1.34rem}.case-line{grid-template-columns:auto auto;gap:12px}}
+@media(max-width:420px){.choices{grid-template-columns:1fr}.legend-grid{grid-template-columns:1fr}.tabs{grid-template-columns:1fr 1fr}.shell{padding-left:10px;padding-right:10px}.problem{padding:14px 11px}}
+</style>
+<div class="shell">
+<header>
+  <div class="brand"><h1>Limits Mastery Practice</h1><p>Practice the same limit skills used on the quiz, with instant feedback.</p></div>
+  <div class="top-actions"><button id="newRandomTop" class="primary">New random problem</button><button id="resetStats" class="danger-lite">Reset my stats</button></div>
+</header>
+<div class="tabs"><button class="tab active" data-view="random">Random practice</button><button class="tab" data-view="types">Browse by type</button></div>
+
+<section id="randomView">
+  <div class="card practice-card">
+    <div class="practice-head"><div><span id="typePill" class="type-pill"></span><span id="focusNote" class="focus-note hidden">Next stays on this type</span></div><div id="score" class="score"></div></div>
+    <div id="problemBox" class="problem"></div>
+    <div id="choices" class="choices"></div>
+    <div id="feedback" class="feedback"></div>
+    <div class="practice-actions">
+      <button id="similarBtn" class="secondary hidden">Another like this</button>
+      <button id="nextBtn" class="primary">Next</button>
+    </div>
+    <details id="legend" class="legend"><summary>Quiz answer-code legend</summary><div id="legendGrid" class="legend-grid"></div></details>
+  </div>
+</section>
+
+<section id="typesView" class="hidden">
+  <div class="card types-intro"><h2>Choose a skill to practice</h2><p>Each card shows a visual example of the problem family. Tap “Practice this type” for unlimited variations.</p></div>
+  <div id="typeGrid" class="type-grid"></div>
+</section>
+<div class="footer-note">Works without an account. Progress is stored only on this device/browser.</div>
+</div>
+<script>
+'use strict';
+const ANALYTIC_CHOICES=[
+ {id:'A',code:'A',label:'0'},{id:'B',code:'B',label:'1'},{id:'C',code:'C',label:'−1'},
+ {id:'D',code:'D',label:'finite value < −1'},{id:'E',code:'E',label:'finite value > 1'},
+ {id:'AB',code:'AB',label:'+∞'},{id:'BC',code:'BC',label:'−∞'},
+ {id:'CD',code:'CD',label:'finite value between −1 and 1'},{id:'DE',code:'DE',label:'DNE'}
+];
+const $=s=>document.querySelector(s); const $$=s=>[...document.querySelectorAll(s)];
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a; const pick=a=>a[ri(0,a.length-1)];
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a||1};
+function rat(n,d){if(d<0){n=-n;d=-d} const g=gcd(n,d); n/=g; d/=g; return {n,d,val:n/d, text:d===1?String(n):`${n}/${d}`}}
+function codeFor(v){if(v==='DNE')return'DE';if(v===Infinity)return'AB';if(v===-Infinity)return'BC';if(Math.abs(v)<1e-10)return'A';if(Math.abs(v-1)<1e-10)return'B';if(Math.abs(v+1)<1e-10)return'C';if(v<-1)return'D';if(v>1)return'E';return'CD'}
+const sup=n=>`<span class="sup">${n}</span>`;
+const frac=(a,b)=>`<span class="frac"><span class="num">${a}</span><span class="den">${b}</span></span>`;
+const lim=(to,expr)=>`<span class="lim"><span class="lim-word">lim</span><span class="lim-sub">x→${to}</span></span>${expr}`;
+const polyTerm=(c,p)=>`${c===1?'':c===-1?'−':c<0?'−'+Math.abs(c):c}x${p===1?'':sup(p)}`;
+const signed=(n)=>n<0?`−${Math.abs(n)}`:String(n);
+function exactRat(r){return r.d===1?String(r.n):`${r.n}/${r.d}`}
+function analytic(problem,correct,exact,explanation){return {...problem,choiceMode:'analytic',choices:ANALYTIC_CHOICES,correct,exact,explanation}}
+function custom(problem,labels,correct,exact,explanation){return {...problem,choiceMode:'custom',choices:labels.map((x,i)=>({id:String(i),code:'',label:x})),correct:String(labels.indexOf(correct)),exact,explanation}}
+let memStats={};
+function readStats(){try{return JSON.parse(localStorage.getItem('limitsStats')||'{}')}catch(e){return memStats}}
+function writeStats(s){memStats=s;try{localStorage.setItem('limitsStats',JSON.stringify(s))}catch(e){}}
+function typeStat(id){const s=readStats();return s[id]||{a:0,c:0}}
+function updateStat(id,ok){const s=readStats();const t=s[id]||{a:0,c:0};t.a++;if(ok)t.c++;s[id]=t;writeStats(s)}
+
+const TYPES=[
+{id:'finiteAlg',title:'1. Finite algebraic limits',desc:'Try direct substitution first. If substitution gives 0/0, factor and cancel, then substitute again.',exampleHtml:`<div class="mini-label">Example</div><div class="math">${lim('−3',frac(`x${sup(2)}−9`,'x+3'))}</div>`,gen:genFiniteAlgebraic},
+{id:'denomZero',title:'2. Denominator approaches 0 (non-trig)',desc:'First simplify. Then decide: one-sided or two-sided? Track denominator sign, even/odd powers, and the numerator sign to choose +∞, −∞, or DNE.',exampleHtml:`<div class="mini-label">Example</div><div class="math">${lim('−2',frac('1',`(x+2)${sup(3)}`))}</div>`,gen:genDenominatorZero},
+{id:'infinityNonTrig',title:'3. x approaches ±∞ (non-trig)',desc:'Put every non-trig infinity problem here: compare degrees, leading terms, signs at −∞, and negative powers.',exampleHtml:`<div class="mini-label">Example</div><div class="math">${lim('∞',frac(`5x${sup(3)}−x+1`,`2x${sup(4)}+7x−3`))}</div>`,gen:genInfinityNonTrig},
+{id:'specialTrig',title:'4. sin(0)/0 and tan(0)/0 limits',desc:'Use the fundamental limits sin(u)/u→1 and tan(u)/u→1. Includes coefficient bookkeeping and algebra that must be factored first.',exampleHtml:`<div class="mini-label">Example</div><div class="math">${lim('0',frac('sin 7x','sin 2x'))}</div>`,gen:genSpecialTrig},
+{id:'otherTrig',title:'5. All other trig limits',desc:'Trig limits that are not the fundamental 0/0 form: one-sided trig asymptotes, bounded/squeeze problems, cos(kx)/x, and oscillation at infinity.',exampleHtml:`<div class="mini-label">Example</div><div class="math">${lim('π','csc x')}</div>`,gen:genOtherTrig},
+{id:'graph',title:'6. Limits from graphs',desc:'Separate f(a) from the limit, read one-sided behavior, compare left/right limits, and recognize vertical or horizontal asymptotes.',exampleHtml:`<div class="mini-label">Example</div><div class="mini-question">Find the two-sided limit at the vertical asymptote.</div>${graphSVG(1)}`,gen:genGraph},
+{id:'piecewise',title:'7. Piecewise-function limits',desc:'Use the formula valid on the side being approached. For a two-sided limit, compare the left and right formulas; the value at the breakpoint may be irrelevant.',exampleHtml:`<div class="mini-label">Example</div><div class="mini-question">Find lim x→2 g(x).</div><div class="cases"><span>g(x)=</span><span class="brace">{</span><span class="case-lines"><span class="case-line"><span>x²−1</span><span>x&lt;2</span></span><span class="case-line"><span>5</span><span>x=2</span></span><span class="case-line"><span>3x−3</span><span>x&gt;2</span></span></span></div>`,gen:genPiecewise}
+];
+
+function genDirect(){
+ if(Math.random()<.25){const arr=[{h:'√2',v:Math.SQRT2},{h:'π/4',v:Math.PI/4},{h:'−π²',v:-Math.PI*Math.PI}];const z=pick(arr);return analytic({html:lim(pick(['0','∞','−∞']),z.h),prompt:'Evaluate the limit.'},codeFor(z.v),z.h,`This is a constant function, so the limit is the constant itself: ${z.h}.`)}
+ let x0=ri(-4,4),a=pick([-3,-2,-1,1,2,3]),b=ri(-6,6),c=pick([-3,-2,-1,1,2,3]),d=ri(-6,6);while(c*x0+d===0){d=ri(-6,6)}const r=rat(a*x0+b,c*x0+d);
+ const num=`${polyTerm(a,1)}${b>=0?'+':'−'}${Math.abs(b)}`,den=`${polyTerm(c,1)}${d>=0?'+':'−'}${Math.abs(d)}`;
+ return analytic({html:lim(x0,frac(num,den)),prompt:'Evaluate by the appropriate limit law.'},codeFor(r.val),exactRat(r),`The denominator is nonzero at x=${x0}, so direct substitution is valid. Substitution gives ${a*x0+b}/${c*x0+d} = ${exactRat(r)}.`)
+}
+function genAsymPower(){
+ const a=ri(-4,4),k=pick([-5,-3,-2,2,3,5]),n=pick([2,3,4,5]),mode=pick(['two','left','right']);const side=mode==='left'?'⁻':mode==='right'?'⁺':'';let ans;
+ if(mode==='two'&&n%2===1)ans='DNE';else{let baseSign=1;if(mode==='left')baseSign=-1;if(mode==='two'&&n%2===0)baseSign=1;const denSign=n%2===0?1:baseSign;ans=(k*denSign>0)?Infinity:-Infinity}
+ return analytic({html:lim(`${a}${side}`,frac(String(k),`(x${a>=0?'−':'+'}${Math.abs(a)})${sup(n)}`)),prompt:'Evaluate the limit. Pay attention to side and parity.'},codeFor(ans),ans==='DNE'?'DNE':ans===Infinity?'+∞':'−∞',ans==='DNE'?`The power ${n} is odd, so (x−${a}) changes sign across x=${a}. The two one-sided limits are opposite infinities, so the two-sided limit does not exist.`:`Near x=${a}, determine the sign of (x−${a}) first. Raising to the ${n}${n%2===0?'th (even)':'th (odd)'} power and combining with the numerator gives ${ans===Infinity?'+∞':'−∞'}.`)
+}
+function genStandardAsymptote(){
+ const a=ri(-4,4),m=pick([-2,-1,-1,1,1,2]);let c=ri(-5,5);while(m*a+c===0)c=ri(-5,5);
+ const n=pick([1,2,2,2,3]),mode=pick(['two','left','right']);const side=mode==='left'?'⁻':mode==='right'?'⁺':'';
+ const numAt=m*a+c;let ans;
+ if(mode==='two'&&n%2===1){ans='DNE'}else{
+   const baseSign=mode==='left'?-1:1;
+   const denSign=n%2===0?1:baseSign;
+   ans=numAt*denSign>0?Infinity:-Infinity;
+ }
+ const lead=m===1?'x':m===-1?'−x':`${m}x`;
+ const num=`${lead}${c===0?'':c>0?'+'+c:'−'+Math.abs(c)}`;
+ const base=`(x${a>=0?'−':'+'}${Math.abs(a)})`;
+ const den=n===1?base:`${base}${sup(n)}`;
+ const exact=ans==='DNE'?'DNE':ans===Infinity?'+∞':'−∞';
+ const explanation=ans==='DNE'
+   ?`At x=${a}, the numerator approaches ${numAt}, which is nonzero. The denominator has an odd power, so its sign changes across x=${a}; the two sides go to opposite infinities, so the two-sided limit is DNE.`
+   :`At x=${a}, the numerator approaches ${numAt}, which is nonzero. Determine the sign of ${base}${n===1?'':`^${n}`} from the ${mode==='two'?'two sides':mode+' side'}; combining signs gives ${exact}.`;
+ return analytic({html:lim(`${a}${side}`,frac(num,den)),prompt:'Evaluate the limit. Check the numerator value and the sign of the denominator near the target.'},codeFor(ans),exact,explanation)
+}
+function genRationalInfinity(){
+ const kind=pick(['denHigher','equal','numHigher']);const dir=pick(['∞','−∞']);let A=pick([-5,-3,-2,2,3,5]),B=pick([-5,-3,-2,2,3,5]);let nd,dd,ans,ex;
+ if(kind==='denHigher'){nd=ri(1,3);dd=nd+ri(1,2);ans=0;ex='The denominator has higher degree, so the rational function tends to 0.'}
+ else if(kind==='equal'){nd=dd=ri(2,5);ans=A/B;ex=`The degrees are equal, so the limit is the ratio of leading coefficients: ${A}/${B}.`}
+ else{dd=ri(1,3);nd=dd+1;const coeff=A/B;const xsign=dir==='∞'?1:-1;ans=coeff*xsign>0?Infinity:-Infinity;ex=`The numerator degree is one larger. The expression behaves like (${A}/${B})x, and x→${dir}, giving ${ans===Infinity?'+∞':'−∞'}.`}
+ const num=`${polyTerm(A,nd)}${ri(0,1)?'+':'−'}${ri(1,8)}x${nd>2?sup(nd-2):''}`;const den=`${polyTerm(B,dd)}${ri(0,1)?'+':'−'}${ri(1,8)}`;
+ return analytic({html:lim(dir,frac(num,den)),prompt:'Evaluate the rational-function limit.'},codeFor(ans),ans===Infinity?'+∞':ans===-Infinity?'−∞':ans===0?'0':exactRat(rat(A,B)),ex)
+}
+function genNegativePowers(){
+ let pn=pick([1,2,3]),pd=pick([1,2,3]);while(pd===pn&&Math.random()<.45)pd=pick([1,2,3]);const A=pick([-4,-2,2,4]),B=ri(1,4),C=pick([-5,-3,2,3,5]),D=ri(1,4);let ans,ex;
+ if(pn<pd){ans=Infinity*Math.sign(A/C);ex=`The numerator's x^−${pn} term decays more slowly than the denominator's x^−${pd} term, so the ratio grows like (${A}/${C})x^${pd-pn}.`}
+ else if(pn>pd){ans=0;ex=`The denominator's x^−${pd} term decays more slowly. After simplifying dominant powers, a negative power of x remains, so the limit is 0.`}
+ else{ans=A/C;ex=`The dominant negative powers match, so their coefficient ratio controls the limit: ${A}/${C}.`}
+ if(ans===Infinity*Math.sign(A/C) && !Number.isFinite(ans)){}
+ const n2=pn+2,d2=pd+1;const html=lim('∞',frac(`${A}x${sup('−'+pn)} + ${B}x${sup('−'+n2)}`,`${C}x${sup('−'+pd)} − ${D}x${sup('−'+d2)}`));
+ const exact=ans===Infinity?'+∞':ans===-Infinity?'−∞':ans===0?'0':exactRat(rat(A,C));return analytic({html,prompt:'Evaluate. Identify the dominant negative-power terms.'},codeFor(ans),exact,ex)
+}
+function genCancel(){
+ const a=ri(-4,4);let b=pick([-5,-3,-2,2,3,5]);while(b===a)b=pick([-5,-3,-2,2,3,5]);if(Math.random()<.55){const val=a-b;return analytic({html:lim(a,frac(`(x${a>=0?'−':'+'}${Math.abs(a)})(x${b>=0?'−':'+'}${Math.abs(b)})`,`x${a>=0?'−':'+'}${Math.abs(a)}`)),prompt:'Factor/cancel before substituting.'},codeFor(val),String(val),`Cancel the common factor x−(${a}). The remaining factor is x−(${b}), so the limit is ${a}−(${b})=${val}.`)}
+ const side=pick(['⁺','⁻']);const numAt=a-b;const denSign=side==='⁺'?1:-1;const ans=numAt*denSign>0?Infinity:-Infinity;return analytic({html:lim(`${a}${side}`,frac(`(x${a>=0?'−':'+'}${Math.abs(a)})(x${b>=0?'−':'+'}${Math.abs(b)})`,`(x${a>=0?'−':'+'}${Math.abs(a)})${sup(2)}`)),prompt:'Factor/cancel, then perform the one-sided sign check.'},codeFor(ans),ans===Infinity?'+∞':'−∞',`After cancelling one factor, the expression is (x−${b})/(x−${a}). The numerator approaches ${numAt}, while the denominator approaches 0${side}; the sign gives ${ans===Infinity?'+∞':'−∞'}.`)
+}
+function genFractional(){
+ const q=pick([3,5,7]),m=ri(1,q-1),k=pick([-5,-3,3,5]);const p=q-m;let ans;if(p%2===1)ans='DNE';else ans=k>0?Infinity:-Infinity;const html=lim('0',frac(`${k}x${sup(`${m}/${q}`)}`,'x'));return analytic({html,prompt:'Simplify the exponent first, then analyze both sides using real odd roots.'},codeFor(ans),ans==='DNE'?'DNE':ans===Infinity?'+∞':'−∞',`Simplifying gives ${k}/x^(${p}/${q}). Because ${q} is odd, the real ${q}th root exists on both sides. The numerator exponent ${p} is ${p%2===0?'even, so the denominator stays positive':'odd, so the denominator changes sign'}; therefore the limit is ${ans==='DNE'?'DNE':ans===Infinity?'+∞':'−∞'}.`)
+}
+function genSineSpecial(){
+ const a=ri(2,8),b=ri(2,8);if(a===b)return genSineSpecial();const mode=Math.random()<.7?'sinSin':'sinX';let r,html;if(mode==='sinSin'){r=rat(a,b);html=lim('0',frac(`sin ${a}x`,`sin ${b}x`))}else{r=rat(a,b);html=lim('0',frac(`sin ${a}x`,`${b}x`))}
+ return analytic({html,prompt:'Use the fundamental sine limit and keep the coefficients.'},codeFor(r.val),exactRat(r),mode==='sinSin'?`Write sin(${a}x)/(${a}x) and (${b}x)/sin(${b}x). Both special-limit factors approach 1, leaving ${a}/${b}=${exactRat(r)}.`:`Rewrite as [sin(${a}x)/(${a}x)]·(${a}/${b}). The special-limit factor approaches 1, so the limit is ${exactRat(r)}.`)
+}
+function genTanSpecial(){
+ let a=ri(2,8),b=ri(2,8);while(a===b)b=ri(2,8);const neg=Math.random()<.28?-1:1;const mode=Math.random()<.5?'tanOverX':'xOverTan';let r,html;if(mode==='tanOverX'){r=rat(neg*a,b);html=lim('0',frac(`${neg<0?'−':''}tan ${a}x`,`${b}x`))}else{r=rat(neg*a,b);html=lim('0',frac(`${neg<0?'−':''}${a}x`,`tan ${b}x`))}
+ return analytic({html,prompt:'Use tan(u)/u → 1 (or its reciprocal).'},codeFor(r.val),exactRat(r),mode==='tanOverX'?`Factor the expression as (${neg*a}/${b})·[tan(${a}x)/(${a}x)]. The bracket tends to 1, leaving ${exactRat(r)}.`:`Factor as (${neg*a}/${b})·[${b}x/tan(${b}x)]. The bracket tends to 1, leaving ${exactRat(r)}.`)
+}
+function genCosOverX(){const side=pick(['⁺','⁻']);const k=ri(1,5),sgn=Math.random()<.25?-1:1;const denSign=side==='⁺'?1:-1;const ans=sgn*denSign>0?Infinity:-Infinity;return analytic({html:lim(`0${side}`,frac(`${sgn<0?'−':''}cos ${k}x`,'x')),prompt:'cos(kx) approaches 1. Determine the one-sided sign of the denominator.'},codeFor(ans),ans===Infinity?'+∞':'−∞',`As x→0, cos(${k}x)→1, so the numerator approaches ${sgn}. From the ${side==='⁺'?'right':'left'}, x approaches 0${side}; the quotient therefore tends to ${ans===Infinity?'+∞':'−∞'}.`)}
+function genSqueeze(){if(Math.random()<.5){const k=ri(2,8),a=ri(1,5);return analytic({html:lim('∞',frac(`sin ${k}x`,`${a}x`)),prompt:'Use boundedness and the Squeeze Theorem.'},'A','0',`Because |sin(${k}x)|≤1, the absolute value is at most 1/(${a}x), which tends to 0. Hence the limit is 0.`)}const k=ri(1,5),c=ri(1,6);return analytic({html:lim('∞',frac(`x cos ${k}x`,`x${sup(2)}+${c}`)),prompt:'Use boundedness and the Squeeze Theorem.'},'A','0',`Since |cos(${k}x)|≤1, |x cos(${k}x)/(x²+${c})|≤x/(x²+${c})→0. Therefore the limit is 0.`)}
+function genTrigAlgebra(){const trig=pick(['sin','tan']);const a=ri(1,6),b=pick([-5,-4,-3,2,3,4,5]);const r=rat(a,b);return analytic({html:lim('0',frac(`${trig} ${a}x`,`x${sup(2)}${b>=0?'+':'−'}${Math.abs(b)}x`)),prompt:'Factor the denominator and isolate the special trig limit.'},codeFor(r.val),exactRat(r),`Factor the denominator: x(x${b>=0?'+':'−'}${Math.abs(b)}). Then [${trig}(${a}x)/x] contributes a factor ${a}, while the other factor tends to 1/${b}. The limit is ${a}/${b}=${exactRat(r)}.`)}
+function genTrigAsym(){const scenarios=[
+ {h:lim('(π/2)⁺','tan x'),a:-Infinity,e:'Just to the right of π/2, sin x is positive and cos x is negative and approaches 0, so tan x→−∞.'},
+ {h:lim('(π/2)⁻','tan x'),a:Infinity,e:'Just to the left of π/2, sin x is positive and cos x is positive and approaches 0, so tan x→+∞.'},
+ {h:lim('π','csc x'),a:'DNE',e:'As x→π⁻, sin x→0⁺ so csc x→+∞; as x→π⁺, sin x→0⁻ so csc x→−∞. The sides disagree.'},
+ {h:lim('0⁻','cot x'),a:-Infinity,e:'cot x=cos x/sin x. Near 0 from the left, cos x→1 while sin x→0⁻, so cot x→−∞.'},
+ {h:lim('0⁺','csc x'),a:Infinity,e:'csc x=1/sin x. Near 0 from the right, sin x→0⁺, so csc x→+∞.'},
+ {h:lim('(−π/2)⁻','tan x'),a:Infinity,e:'Immediately left of −π/2, sin x is negative and cos x approaches 0 from the negative side, so their quotient tends to +∞.'}
+ ];const z=pick(scenarios);return analytic({html:z.h,prompt:'Evaluate using one-sided trig signs.'},codeFor(z.a),z.a==='DNE'?'DNE':z.a===Infinity?'+∞':'−∞',z.e)}
+function genOscillation(){const kind=pick(['survive','damp','plus']);if(kind==='survive'){const c=ri(1,4);return analytic({html:lim('∞',frac(`x sin ${c}x`,'x+1')),prompt:'Decide whether the oscillation is damped or survives.'},'DE','DNE',`x/(x+1)→1, so the expression behaves like sin(${c}x). The oscillation keeps nonzero amplitude, so there is no limit.`)}if(kind==='damp'){const c=ri(1,5);return analytic({html:lim('∞',frac(`x cos ${c}x`,`x${sup(2)}+1`)),prompt:'Decide whether the oscillation is damped or survives.'},'A','0',`The factor x/(x²+1)→0 and |cos(${c}x)|≤1, so the oscillatory term is squeezed to 0.`)}const c=pick([-3,-2,1,2,3]);return analytic({html:lim('∞',frac(`x sin x ${c>=0?'+':'−'} ${Math.abs(c)}x${sup(2)}`,`x${sup(2)}+1`)),prompt:'Separate the damped oscillatory term from the surviving algebraic term.'},codeFor(c),String(c),`Split the fraction. x sin x/(x²+1)→0 by squeezing, while ${c}x²/(x²+1)→${c}. Therefore the whole limit is ${c}.`)}
+function genNearZeroPoly(){const a=pick([-6,-4,-3,3,4,6]),c=ri(1,5);const ans=(-a/c)>0?Infinity:-Infinity;return analytic({html:lim('0',frac(`${a}−x`,`x${sup(2)}(x${sup(2)}−${c})`)),prompt:'Determine the sign of each factor near zero.'},codeFor(ans),ans===Infinity?'+∞':'−∞',`As x→0, the numerator approaches ${a}. Also x²→0⁺ and x²−${c}→−${c}, so the denominator approaches 0 from the negative side. Combining signs gives ${ans===Infinity?'+∞':'−∞'}.`)}
+
+
+function genCancelFinite(){
+ const a=ri(-4,4);let b=pick([-5,-3,-2,2,3,5]);while(b===a)b=pick([-5,-3,-2,2,3,5]);const val=a-b;
+ return analytic({html:lim(a,frac(`(x${a>=0?'−':'+'}${Math.abs(a)})(x${b>=0?'−':'+'}${Math.abs(b)})`,`x${a>=0?'−':'+'}${Math.abs(a)}`)),prompt:'Direct substitution gives 0/0. Factor/cancel, then substitute.'},codeFor(val),String(val),`Direct substitution gives 0/0, so simplify first. Cancel the common factor. The remaining expression is x−(${b}), and substituting x=${a} gives ${val}.`)
+}
+function genCancelAsymptote(){
+ const a=ri(-4,4);let b=pick([-5,-3,-2,2,3,5]);while(b===a)b=pick([-5,-3,-2,2,3,5]);const side=pick(['⁺','⁻']);const numAt=a-b;const denSign=side==='⁺'?1:-1;const ans=numAt*denSign>0?Infinity:-Infinity;
+ return analytic({html:lim(`${a}${side}`,frac(`(x${a>=0?'−':'+'}${Math.abs(a)})(x${b>=0?'−':'+'}${Math.abs(b)})`,`(x${a>=0?'−':'+'}${Math.abs(a)})${sup(2)}`)),prompt:'Simplify first. Then treat the remaining denominator→0 as a one-sided sign problem.'},codeFor(ans),ans===Infinity?'+∞':'−∞',`After cancelling one factor, the expression is (x−${b})/(x−${a}). This is a one-sided denominator→0 problem. The numerator approaches ${numAt}; the denominator approaches 0${side}. Combining those signs gives ${ans===Infinity?'+∞':'−∞'}.`)
+}
+function genFiniteAlgebraic(){return Math.random()<.58?genDirect():genCancelFinite()}
+function genDenominatorZero(){const r=Math.random();if(r<.32)return genAsymPower();if(r<.72)return genStandardAsymptote();if(r<.88)return genCancelAsymptote();return genNearZeroPoly()}
+function genInfinityNonTrig(){return Math.random()<.72?genRationalInfinity():genNegativePowers()}
+function genSpecialTrig(){const r=Math.random();if(r<.38)return genSineSpecial();if(r<.72)return genTanSpecial();return genTrigAlgebra()}
+function genOtherTrig(){const r=Math.random();if(r<.22)return genCosOverX();if(r<.47)return genSqueeze();if(r<.72)return genTrigAsym();return genOscillation()}
+
+function graphSVG(kind){
+ if(kind===0)return `<div class="graph-wrap"><svg viewBox="0 0 430 235" aria-label="graph of f"><line class="axis" x1="25" y1="135" x2="410" y2="135"/><line class="axis" x1="180" y1="15" x2="180" y2="220"/>${[75,125,235,285,335,385].map(x=>`<line class="tick" x1="${x}" y1="131" x2="${x}" y2="139"/>`).join('')}${[35,85,185].map(y=>`<line class="tick" x1="176" y1="${y}" x2="184" y2="${y}"/>`).join('')}<path class="curve" d="M40 195 L160 45"/><path class="curve" d="M160 45 C215 45 250 90 285 135"/><circle class="open" cx="160" cy="45" r="6"/><circle class="open" cx="285" cy="135" r="6"/><circle class="solid" cx="160" cy="175" r="6"/><path class="curve" d="M285 55 C325 72 360 78 405 80"/><circle class="solid" cx="285" cy="55" r="6"/><text class="graph-label" x="402" y="151">x</text><text class="graph-label" x="188" y="20">y</text></svg></div>`;
+ return `<div class="graph-wrap"><svg viewBox="0 0 430 235" aria-label="graph of f"><line class="axis" x1="25" y1="135" x2="410" y2="135"/><line class="axis" x1="160" y1="15" x2="160" y2="220"/><line class="dash" x1="270" y1="20" x2="270" y2="220"/><line class="dash" x1="25" y1="175" x2="410" y2="175"/><path class="curve" d="M40 75 L160 75"/><circle class="open" cx="160" cy="75" r="6"/><circle class="solid" cx="160" cy="135" r="6"/><path class="curve" d="M160 75 C205 62 245 48 265 18"/><path class="curve" d="M278 18 C290 95 312 135 405 165"/><text class="graph-label" x="277" y="33">x = 2</text><text class="graph-label" x="330" y="190">y = −1</text></svg></div>`
+}
+function genGraph(){const kind=ri(0,1);if(kind===0){const qs=[{q:'What is f(−1)?',a:'−1',e:'Use the filled dot at x=−1, not the open circle.'},{q:'What is lim x→−1 f(x)?',a:'2',e:'Both sides approach the open circle at height 2.'},{q:'What is lim x→2⁻ f(x)?',a:'0',e:'Following the middle curve from the left approaches the open circle on the x-axis.'},{q:'What is lim x→2 f(x)?',a:'DNE',e:'The left side approaches 0 while the right-hand piece approaches 3, so the two-sided limit does not exist.'}];const z=pick(qs),opts=['−2','−1','0','1','2','3','DNE'];return custom({html:`<div class="prompt-text">${z.q}</div>${graphSVG(0)}`,prompt:''},opts,z.a,z.a,z.e)}
+ const qs=[{q:'What is f(0)?',a:'0',e:'The filled dot at the origin gives the function value.'},{q:'What is lim x→0 f(x)?',a:'2',e:'Both graph pieces approach the open circle at y=2.'},{q:'What is lim x→2 f(x)?',a:'+∞',e:'Both sides rise without bound along the vertical asymptote x=2.'},{q:'What is lim x→∞ f(x)?',a:'−1',e:'The right tail approaches the horizontal asymptote y=−1.'}];const z=pick(qs),opts=['−1','0','1','2','3','+∞','DNE'];return custom({html:`<div class="prompt-text">${z.q}</div>${graphSVG(1)}`,prompt:''},opts,z.a,z.a,z.e)}
+function genPiecewise(){
+ const b=ri(-2,3),leftM=pick([-2,-1,1,2]),rightM=pick([-2,-1,1,2]),match=Math.random()<.55;const L=ri(-3,5),leftC=L-leftM*b;const R=match?L:pick([L-3,L-2,L+2,L+3]);const rightC=R-rightM*b;const pointVal=ri(-4,6);
+ const html=`<div class="cases"><span>g(x)=</span><span class="brace">{</span><span class="case-lines"><span class="case-line"><span>${leftM===1?'x':leftM===-1?'−x':leftM+'x'} ${leftC>=0?'+':'−'} ${Math.abs(leftC)}</span><span>x &lt; ${b}</span></span><span class="case-line"><span>${pointVal}</span><span>x = ${b}</span></span><span class="case-line"><span>${rightM===1?'x':rightM===-1?'−x':rightM+'x'} ${rightC>=0?'+':'−'} ${Math.abs(rightC)}</span><span>x &gt; ${b}</span></span></span></div>`;
+ const qkind=pick(['two','right']);if(qkind==='right'){const ans=R,opts=uniqueOptions([String(ans),String(L),String(pointVal),String(ans+2),'DNE']);return custom({html:`<div class="prompt-text">Find lim x→${b}⁺ g(x).</div>${html}`,prompt:''},opts,String(ans),String(ans),`For a right-hand limit, use only the x>${b} formula. Substituting x=${b} into that branch gives ${ans}; g(${b})=${pointVal} is irrelevant.`)}
+ const ans=match?String(L):'DNE';const opts=uniqueOptions([ans,String(L),String(R),String(pointVal),'DNE']);return custom({html:`<div class="prompt-text">Find lim x→${b} g(x).</div>${html}`,prompt:''},opts,ans,ans,match?`The left-hand branch approaches ${L} and the right-hand branch also approaches ${R}. Because they agree, the limit is ${L}.`:`The left side approaches ${L}, but the right side approaches ${R}. Since the one-sided limits differ, the two-sided limit is DNE. The value g(${b})=${pointVal} does not fix that.`)}
+function uniqueOptions(arr){const out=[];for(const x of arr)if(!out.includes(x))out.push(x);for(const x of ['−3','−2','−1','0','1','2','3','4','5','DNE'])if(out.length<5&&!out.includes(x))out.push(x);return out.slice(0,5)}
+
+let current=null,selected=null,currentTypeId=null,currentView='random',locked=false;
+// focusTypeId: set by "Practice this type"; Next keeps drawing from it until a new type is chosen or "New random problem" is clicked.
+let focusTypeId=null;
+function makeProblem(typeId=null){const t=typeId?TYPES.find(x=>x.id===typeId):pick(TYPES);currentTypeId=t.id;current=t.gen();selected=null;locked=false;$('#typePill').textContent=t.title;$('#focusNote').classList.toggle('hidden',!focusTypeId);renderProblem();renderScore();}
+function renderProblem(){const box=$('#problemBox');box.innerHTML=`${current.prompt?`<div class="prompt-text">${current.prompt}</div>`:''}<div class="math">${current.html}</div>`;const ch=$('#choices');ch.innerHTML='';current.choices.forEach(o=>{const b=document.createElement('button');b.className='choice';b.dataset.id=o.id;b.innerHTML=`${o.code?`<span class="code">${o.code}</span>`:''}<span class="label">${o.label}</span>`;b.onclick=()=>{if(locked)return;selected=o.id;$$('.choice').forEach(x=>x.classList.toggle('selected',x.dataset.id===selected));check()};ch.appendChild(b)});$('#feedback').className='feedback';$('#feedback').innerHTML='';$('#similarBtn').classList.add('hidden');$('#nextBtn').classList.remove('hidden');$('#legend').classList.toggle('hidden',current.choiceMode!=='analytic')}
+function check(){if(locked)return;if(selected===null)return;locked=true;const ok=selected===current.correct;updateStat(currentTypeId,ok);$$('.choice').forEach(b=>{if(b.dataset.id===current.correct)b.classList.add('correct');if(b.dataset.id===selected&&!ok)b.classList.add('wrong')});const f=$('#feedback');f.className=`feedback show ${ok?'good':'bad'}`;f.innerHTML=`<h3>${ok?'Correct.':'Not quite.'}</h3><p>${current.explanation}</p><p><b>Exact result:</b> <span class="exact">${current.exact}</span></p>${!ok?'<p>Try another problem of this same type before moving on; that is usually the fastest way to lock in the distinction.</p>':''}`;$('#similarBtn').classList.remove('hidden');$('#nextBtn').classList.remove('hidden');renderScore();renderTypeCards()}
+function renderScore(){const s=typeStat(currentTypeId);$('#score').textContent=s.a?`${s.c}/${s.a} correct on this type`:'No attempts on this type yet'}
+function renderLegend(){const g=$('#legendGrid');g.innerHTML=ANALYTIC_CHOICES.map(x=>`<div class="legend-item"><b>${x.code}</b> ${x.label}</div>`).join('')}
+function renderTypeCards(){const grid=$('#typeGrid');if(!grid)return;grid.innerHTML='';TYPES.forEach(t=>{const s=typeStat(t.id),pct=s.a?Math.round(100*s.c/s.a):null;const c=document.createElement('div');c.className='card type-card';c.innerHTML=`<h3>${t.title}</h3><p>${t.desc}</p><div class="example-visual">${t.exampleHtml}</div><div class="type-bottom"><span class="stat">${s.a?`${s.c}/${s.a} correct (${pct}%)`:'Not practiced yet'}</span><button class="secondary">Practice this type</button></div>`;c.querySelector('button').onclick=()=>{focusTypeId=t.id;switchView('random');makeProblem(t.id)};grid.appendChild(c)})}
+function switchView(v){currentView=v;$('#randomView').classList.toggle('hidden',v!=='random');$('#typesView').classList.toggle('hidden',v!=='types');$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===v));if(v==='types')renderTypeCards()}
+$$('.tab').forEach(t=>t.onclick=()=>switchView(t.dataset.view));$('#similarBtn').onclick=()=>makeProblem(currentTypeId);$('#nextBtn').onclick=()=>makeProblem(focusTypeId);$('#newRandomTop').onclick=()=>{focusTypeId=null;switchView('random');makeProblem()};$('#resetStats').onclick=()=>{const b=$('#resetStats');if(b.dataset.armed){clearTimeout(+b.dataset.armed);delete b.dataset.armed;b.textContent='Reset my stats';memStats={};try{localStorage.removeItem('limitsStats')}catch(e){}renderTypeCards();renderScore();return}b.textContent='Tap again to reset';b.dataset.armed=String(setTimeout(()=>{delete b.dataset.armed;b.textContent='Reset my stats'},4000))};
+renderLegend();renderTypeCards();makeProblem();if(location.hash==='#types')switchView('types');
+</script>
+
+</body></html>

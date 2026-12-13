@@ -1,0 +1,2498 @@
+<!doctype html><html><head><meta name="robots" content="noindex, nofollow"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sign Chart Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,500;7..72,650&display=swap">
+<style>
+/* Layout: one centred column on graph paper — input sheet on top, one sheet per chart below. */
+:root {
+  --paper: #f3f5f8;
+  --sheet: #ffffff;
+  --tint: #f0f5fd;
+  --tint-rule: #d3def0;
+  --pt: #e8590c;
+  --sand: #f6f4ef;
+  --sand-rule: #e2ddd2;
+  --ink: #16202b;
+  --graphite: #5a6676;
+  --rule: #d6dce4;
+  --grid: rgba(36, 80, 199, 0.065);
+  --accent: #2450c7;
+  --accent-soft: #e8eefb;
+  --pos: #0d7a54;
+  --neg: #c1362a;
+  --err-bg: #fdecea;
+  --display: "Literata", Georgia, "Times New Roman", serif;
+  --ui: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --tint: #16213a; --tint-rule: #2a3a58; --sand: #1d1c19; --sand-rule: #35322b; --pt: #ff922b;
+    --paper: #0e1319; --sheet: #151c25; --ink: #e4e9f0; --graphite: #9ba7b6; --rule: #2a3441;
+    --grid: rgba(143, 176, 255, 0.06); --accent: #8fb0ff; --accent-soft: #1b2740;
+    --pos: #4cc796; --neg: #ff7d71; --err-bg: #3a1c1a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --tint: #16213a; --tint-rule: #2a3a58; --sand: #1d1c19; --sand-rule: #35322b; --pt: #ff922b;
+  --paper: #0e1319; --sheet: #151c25; --ink: #e4e9f0; --graphite: #9ba7b6; --rule: #2a3441;
+  --grid: rgba(143, 176, 255, 0.06); --accent: #8fb0ff; --accent-soft: #1b2740;
+  --pos: #4cc796; --neg: #ff7d71; --err-bg: #3a1c1a; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 14px;
+}
+header.mast { display: grid; gap: 6px; }
+h1 {
+  font-family: var(--display);
+  font-weight: 650;
+  font-size: clamp(24px, 4vw, 30px);
+  line-height: 1.1;
+  margin: 0;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lede { margin: 0; color: var(--graphite); max-width: 62ch; }
+
+.sheet {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.sheet.tinted { background: var(--tint); border-color: var(--tint-rule); }
+.sheet.sanded { background: var(--sand); border-color: var(--sand-rule); }
+.sanded #fx, .sanded .restrict select, .sanded .restrict input { background: var(--sheet); }
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--graphite);
+  margin: 0;
+}
+
+/* function input */
+.fx-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fx-row label { font-family: var(--display); font-size: 22px; font-style: italic; white-space: nowrap; }
+#fx {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 18px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+#fx:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.reads { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; min-height: 28px; color: var(--graphite); font-size: 14px; }
+.reads .m { color: var(--ink); font-size: 17px; overflow-x: auto; max-width: 100%; }
+.error {
+  background: var(--err-bg);
+  color: var(--neg);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  margin: 0;
+}
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 28px; }
+@media (min-width: 760px) { .controls { grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); } }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; width: max-content; max-width: 100%; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; cursor: pointer; }
+/* drag the bottom-right corner to change the height; the drawing redraws to fit */
+.graph { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 6px; min-width: 0; height: 340px; min-height: 180px; max-height: 1200px; resize: vertical; overflow: hidden; }
+.graph svg { display: block; width: 100%; height: 100%; }
+.graph .gl { stroke: var(--rule); stroke-width: 1; }
+.graph .ax { stroke: var(--graphite); stroke-width: 1.2; }
+.graph .tk { fill: var(--graphite); font: 11px var(--ui); }
+.graph .cv { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.graph .asym { stroke: var(--graphite); stroke-width: 1; stroke-dasharray: 5 4; }
+.graph .dot { fill: var(--accent); }
+.graph .hole { fill: var(--sheet); stroke: var(--accent); stroke-width: 1.8; }
+.graph-cap { margin: 0; font-size: 13px; color: var(--graphite); }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.graph .ip { fill: var(--pt); stroke: var(--sheet); stroke-width: 2.5; }
+.graph .ip-ring { fill: none; stroke: var(--pt); stroke-width: 1.5; opacity: .45; }
+.check.only { font-size: 13px; color: var(--graphite); gap: 6px; }
+.check.only input { width: 14px; height: 14px; }
+.card.chart-only h2, .card.chart-only .eq, .card.chart-only .vals, .card.chart-only .status { display: none; }
+.card.eq-hidden .eq, .card.eq-hidden .status { display: none; }
+.ctl { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; width: max-content; max-width: 100%; }
+.seg button {
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--graphite);
+  cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.restrict { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-family: var(--mono); }
+.restrict select, .restrict input {
+  font-family: var(--mono);
+  font-size: 15px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--rule);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.restrict input { width: 86px; }
+.domain-line { font-size: 14px; color: var(--graphite); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.domain-line .m { color: var(--ink); overflow-x: auto; max-width: 100%; }
+.toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+.toggle {
+  font: inherit;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--rule);
+  background: var(--sheet);
+  color: var(--ink);
+  cursor: pointer;
+}
+.toggle .box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--graphite); display: grid; place-items: center; }
+.toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.toggle[aria-pressed="true"] .box { background: var(--accent); border-color: var(--accent); }
+.toggle[aria-pressed="true"] .box::after { content: ""; width: 8px; height: 4px; border-left: 2px solid var(--sheet); border-bottom: 2px solid var(--sheet); transform: translateY(-1px) rotate(-45deg); }
+
+details.syntax { font-size: 14px; color: var(--graphite); }
+details.syntax summary { cursor: pointer; color: var(--accent); width: max-content; }
+details.syntax ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+details.syntax code { font-family: var(--mono); color: var(--ink); background: var(--paper); padding: 1px 5px; border-radius: 4px; }
+
+.note { margin: 0; font-size: 14px; color: var(--graphite); }
+
+/* result sheets */
+#results { display: grid; gap: 10px; transition: opacity .15s; }
+#results.stale { opacity: .45; }
+.sheet.card { padding: 10px 16px 8px; gap: 4px; }
+.card-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.card-head h2 { font-family: var(--display); font-weight: 500; font-size: 16px; margin: 0; }
+.card-head .status { font-size: 13px; color: var(--graphite); }
+.card-head .status.done { color: var(--pos); }
+.card .eq { font-size: 15px; overflow-x: auto; overflow-y: hidden; padding: 2px 0; min-width: 0; }
+
+.chart { display: flex; align-items: stretch; gap: 2px; min-width: 0; max-width: 640px; }
+.chart-label { flex: 0 0 auto; width: 48px; display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; height: 48px; font-size: 14px; }
+.chart-scroll { flex: 1 1 auto; overflow-x: auto; overflow-y: hidden; min-width: 0; }
+/* desktop: equation on the left, its chart on the right, charts stacked in one aligned column */
+/* values of f at the marked points: blue, body-size, spaced apart */
+.vals { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; color: var(--accent); font-size: 14px; min-width: 0; }
+.vals .val { white-space: nowrap; }
+/* mid-narrow: values sit beside the equation, chart below */
+@media (min-width: 520px) and (max-width: 759.98px) {
+  .sheet.card { grid-template-columns: auto minmax(0, 1fr); column-gap: 32px; align-items: center; }
+  .card .card-head, .card .chart, .card .card-err { grid-column: 1 / -1; }
+  .card .eq { grid-column: 1; }
+  .card .vals { grid-column: 2; }
+}
+@media (min-width: 760px) {
+  .wrap { max-width: 1060px; }
+  /* the cards share the page's columns (subgrid), so column 1 is as wide as the widest equation */
+  #results { grid-template-columns: fit-content(460px) minmax(0, 1fr); column-gap: 72px; }
+  .sheet.card {
+    grid-column: 1 / -1;
+    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: subgrid;
+    column-gap: 72px;
+    align-items: center;
+    padding-block: 8px;
+  }
+  .card .card-head { flex-wrap: nowrap; white-space: nowrap; }
+  .card .card-head { grid-column: 1; grid-row: 1; }
+  .card .eq { grid-column: 1; grid-row: 2; }
+  .card .chart, .card .card-err { grid-column: 2; grid-row: 1 / span 2; max-width: none; }
+  .card .vals { grid-column: 1 / -1; grid-row: 3; padding-block: 2px 4px; }
+  .card .chart-scroll { flex: 0 1 auto; }
+  .card .track { width: var(--tw); }
+}
+/* wide: equation | chart | values */
+@media (min-width: 1000px) {
+  .wrap { max-width: 1280px; }
+  #results { grid-template-columns: fit-content(460px) auto minmax(0, 1fr); }
+  .sheet.card { grid-template-columns: 300px auto minmax(0, 1fr); grid-template-columns: subgrid; }
+  .card .vals { grid-column: 3; grid-row: 1 / span 2; margin-left: -28px; padding-block: 0; }
+}
+.track { position: relative; height: 54px; }
+.track .ln { position: absolute; top: 23.25px; height: 1.5px; background: var(--ink); }
+.track .ln.dashed { background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 10px); }
+.track .glyph { position: absolute; top: 24px; transform: translate(-50%, -50%); overflow: visible; color: var(--ink); }
+.track .glyph path, .track .glyph line { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.track .glyph .fill { fill: currentColor; stroke: none; }
+.track .glyph.dim { color: var(--graphite); }
+.track .sign { position: absolute; top: 0; transform: translateX(-50%); font-weight: 700; font-size: 15px; line-height: 1; font-family: var(--ui); }
+.sign.p { color: var(--pos); }
+.sign.n { color: var(--neg); }
+.sign.z { color: var(--graphite); font-size: 12px; top: 2px; }
+.track .xl { position: absolute; top: 36px; transform: translateX(-50%); font-size: 12px; white-space: nowrap; color: var(--ink); }
+.track .xl.approx { color: var(--graphite); }
+.card-err { color: var(--neg); font-size: 14px; margin: 0; }
+.ask { margin: 0; font-weight: 600; }
+
+/* legend */
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 18px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--graphite); }
+.legend li { display: flex; align-items: center; gap: 10px; }
+.legend svg { flex: 0 0 auto; color: var(--ink); overflow: visible; }
+.legend svg path, .legend svg line { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.legend svg .fill { fill: currentColor; stroke: none; }
+
+.tex-pending { font-family: var(--mono); font-size: 13px; color: var(--graphite); }
+mjx-container { margin: 0 !important; }
+mjx-container[display="true"] { text-align: left !important; }
+.reads .m, .domain-line .m, .sum dd { overflow-y: hidden; padding-block: 2px; }
+@media (prefers-reduced-motion: reduce) { #results { transition: none; } }
+@media (max-width: 520px) {
+  .sheet { padding: 16px; }
+  .chart-label { width: 50px; font-size: 16px; }
+}
+
+/* practice: header link, problem cards, printable worksheet */
+.view { display: contents; }
+.mast-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.practice-btn, .pill {
+  font: inherit;
+  font-size: 15px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  background: var(--sheet);
+  color: var(--accent);
+  cursor: pointer;
+}
+.practice-btn span { color: var(--graphite); }
+.practice-btn:hover, .pill:hover { background: var(--accent-soft); }
+.pr-task { margin: 0; }
+.pr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.problems { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 10px; }
+.prob { padding: 12px 14px; gap: 8px; align-content: start; grid-template-columns: minmax(0, 1fr); }
+.prob-head { display: flex; gap: 8px; align-items: baseline; }
+.prob-head .num { font-weight: 700; min-width: 2.2ch; }
+.prob-head .m { overflow-x: auto; overflow-y: hidden; padding-block: 2px; min-width: 0; }
+.prob-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.link {
+  font: inherit;
+  font-size: 14px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--accent);
+  cursor: pointer;
+}
+.link:hover { border-color: var(--accent); }
+.answer { display: grid; gap: 4px; border-top: 1px dashed var(--rule); padding-top: 8px; }
+.answer .domain-line { font-size: 14px; }
+.answer .chart { max-width: none; }
+.print-head { display: none; }
+
+/* only when printing from the practice buttons; printing the builder itself is unchanged */
+@media print {
+  @page { size: letter; margin: 0.5in; }
+  body.print-ws { --paper: #fff; --sheet: #fff; --ink: #000; --graphite: #333; --rule: #000; color-scheme: light; background: #fff; font-size: 12pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-ws .wrap { max-width: none; padding: 0; gap: 0; }
+  .print-ws header.mast, .print-ws #builder, .print-ws .practice-intro, .print-ws .prob-actions { display: none !important; }
+  .print-ws #practice { display: contents !important; }
+  .print-ws .print-head { display: grid; gap: 4px; margin-bottom: 10px; font-family: "Times New Roman", serif; }
+  .print-ws .ph-row { display: flex; justify-content: space-between; }
+  .print-ws .ph-task { font-weight: 700; }
+  .print-ws .problems { grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid #000; border-left: 1px solid #000; }
+  .print-ws .prob { border: 0; border-right: 1px solid #000; border-bottom: 1px solid #000; border-radius: 0; height: 1.45in; padding: 6px 6px; break-inside: avoid; }
+  .print-ws .prob-head { font-size: 12.5px; gap: 4px; }
+  .print-ws .prob-head .num { min-width: 0; }
+  .print-ws .prob-head .m { overflow: visible; }
+  .print-ws .answer { display: none !important; }
+  body.print-ws.print-key .prob { height: auto; min-height: 1.3in; }
+  body.print-ws.print-key .answer { display: grid !important; border-top: 0; padding-top: 2px; }
+  .print-ws .track { min-width: 0 !important; }
+  .print-ws .chart-label { width: 36px; font-size: 12px; }
+  .print-ws .answer .domain-line { font-size: 11pt; color: #000; }
+}
+</style>
+
+<main class="wrap">
+  <header class="mast">
+    <div class="mast-row">
+      <h1>Sign Chart Builder</h1>
+      <button type="button" class="practice-btn" id="go-practice"><strong>Need practice?</strong> <span>17 problems →</span></button>
+    </div>
+    <p class="lede" id="lede">Type a function of x. You get its single-fraction factored form and a plus/minus sign chart, and you can add the first and second derivatives.</p>
+  </header>
+
+  <div class="view" id="builder">
+  <section class="sheet sanded" aria-labelledby="in-title">
+    <p class="eyebrow" id="in-title">Function</p>
+    <div class="fx-row">
+      <label for="fx">f(x) =</label>
+      <input id="fx" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" value="(x^3 - 4x)/(x^2 - 1)">
+    </div>
+    <div class="reads" aria-live="polite"><span>Reads as</span><span class="m" id="preview"></span></div>
+    <p class="error" id="err" hidden></p>
+    <div class="ctl">
+      <p class="ask">Which of these do you want plus/minus charts for?</p>
+      <div class="toggles">
+        <button type="button" class="toggle" id="t-f" aria-pressed="false"><span class="box"></span><span class="tl">f(x)</span></button>
+        <button type="button" class="toggle" id="t-d1" aria-pressed="true"><span class="box"></span><span class="tl">f′(x)</span></button>
+        <button type="button" class="toggle" id="t-d2" aria-pressed="true"><span class="box"></span><span class="tl">f″(x)</span></button>
+      </div>
+    </div>
+    <details class="syntax">
+      <summary>How to type a function</summary>
+      <ul>
+        <li>Powers with <code>^</code>: <code>x^3</code>, <code>x^(2/3)</code>, <code>(x-1)^2</code></li>
+        <li>Multiplication can be implied: <code>2x</code>, <code>x(x+1)</code>, <code>(x-2)(x+3)</code></li>
+        <li>Roots: <code>sqrt(x)</code>, <code>cbrt(x)</code>; absolute value: <code>|x|</code> or <code>abs(x)</code></li>
+        <li>Exponentials and logs: <code>e^x</code>, <code>e^(-x^2)</code>, <code>2^x</code>, <code>ln(x)</code>, <code>log(x)</code>, <code>log_2(x)</code></li>
+        <li>Trig: <code>sin x</code>, <code>cos(2x)</code>, <code>tan x</code>, <code>sec</code>, <code>csc</code>, <code>cot</code>, <code>arctan</code>, <code>arcsin</code>; constants <code>pi</code> and <code>e</code></li>
+      </ul>
+    </details>
+
+    <div class="controls">
+      <div class="ctl">
+        <p class="eyebrow">Domain</p>
+        <div class="seg" role="group" aria-label="Domain">
+          <button type="button" id="dom-nat" aria-pressed="true">Natural domain</button>
+          <button type="button" id="dom-res" aria-pressed="false">Restrict</button>
+        </div>
+        <div class="restrict" id="restrict" hidden>
+          <select id="aType" aria-label="Left endpoint type"><option value="[">[</option><option value="(">(</option></select>
+          <input id="aVal" type="text" value="-5" aria-label="Left endpoint" placeholder="-∞">
+          <span>,</span>
+          <input id="bVal" type="text" value="5" aria-label="Right endpoint" placeholder="∞">
+          <select id="bType" aria-label="Right endpoint type"><option value="]">]</option><option value=")">)</option></select>
+        </div>
+        <div class="domain-line"><span id="dom-label">Natural domain:</span><span class="m" id="domain"></span></div>
+        <p class="eyebrow" style="margin-top:8px">Roots shown as</p>
+        <div class="seg" role="group" aria-label="Roots shown as">
+          <button type="button" id="r-rad" aria-pressed="true">Radicals</button>
+          <button type="button" id="r-exp" aria-pressed="false">Fraction exponents</button>
+          <button type="button" id="r-dec" aria-pressed="false">Decimal</button>
+        </div>
+      </div>
+      <div class="ctl graph-ctl">
+        <p class="eyebrow">Graph</p>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="show-graph"> Show graph of f(x)</label>
+          <label class="check"><input type="checkbox" id="show-points"> Show important points</label>
+        </div>
+        <div class="graph" id="graph" hidden></div>
+        <p class="graph-cap" id="graph-cap" hidden></p>
+      </div>
+    </div>
+    <p class="note" id="win-note" hidden></p>
+  </section>
+
+  <section id="results" aria-live="polite"></section>
+
+  <section class="sheet tinted" aria-labelledby="key-title">
+    <p class="eyebrow" id="key-title">Reading the chart</p>
+    <ul class="legend" id="legend"></ul>
+    <p class="note">Points are spaced evenly, not to scale. Gray labels are decimals rounded to three places. With Decimal chosen, every x-value and f-value is rounded to four places.</p>
+  </section>
+  </div>
+
+  <div class="view" id="practice" hidden>
+    <section class="sheet sanded practice-intro" aria-labelledby="pr-title">
+      <p class="eyebrow" id="pr-title">Practice: plus/minus graphs</p>
+      <p class="pr-task">For each function, draw the <strong>plus/minus graph</strong> of f(x). Label each graph.</p>
+      <p class="note">Work it out on paper first, then use Show answer to check.</p>
+      <div class="pr-actions">
+        <button type="button" class="pill" id="print-ws">Print worksheet</button>
+        <button type="button" class="pill" id="print-key">Print answer key</button>
+      </div>
+    </section>
+    <div class="print-head" aria-hidden="true">
+      <div class="ph-row"><span>A.P. Calculus</span><span>Name ______________________________</span></div>
+      <div class="ph-title" id="ph-title">Plus/Minus Graphs</div>
+      <div class="ph-task">For each function, draw the plus/minus graph of f(x). Label each graph.</div>
+    </div>
+    <section class="problems" id="problems" aria-label="Practice problems"></section>
+  </div>
+</main>
+
+<script>
+/* Sign Chart Builder — symbolic engine.
+   Parses f(x), builds single-fraction factored form (SFFF), differentiates,
+   finds the natural domain, and produces sign-chart data. */
+(function (global) {
+'use strict';
+
+// ---------------------------------------------------------------- rationals
+function babs(a) { return a < 0n ? -a : a; }
+function bgcd(a, b) { a = babs(a); b = babs(b); while (b) { const t = a % b; a = b; b = t; } return a; }
+function blcm(a, b) { return a / bgcd(a, b) * b; }
+function Q(n, d) {
+  n = BigInt(n); d = d === undefined ? 1n : BigInt(d);
+  if (d === 0n) throw new Error('Division by zero');
+  if (d < 0n) { n = -n; d = -d; }
+  const g = bgcd(n, d);
+  if (g > 1n) { n /= g; d /= g; }
+  return { n, d };
+}
+const Q0 = Q(0), Q1 = Q(1), QM1 = Q(-1);
+const qadd = (a, b) => Q(a.n * b.d + b.n * a.d, a.d * b.d);
+const qsub = (a, b) => Q(a.n * b.d - b.n * a.d, a.d * b.d);
+const qmul = (a, b) => Q(a.n * b.n, a.d * b.d);
+const qdiv = (a, b) => { if (b.n === 0n) throw new Error('Division by zero'); return Q(a.n * b.d, a.d * b.n); };
+const qneg = a => ({ n: -a.n, d: a.d });
+const qz = a => a.n === 0n;
+const qeq = (a, b) => a.n === b.n && a.d === b.d;
+const qint = a => a.d === 1n;
+const qcmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x < 0n ? -1 : x > 0n ? 1 : 0; };
+const qnum = a => Number(a.n) / Number(a.d);
+const qstr = a => a.d === 1n ? a.n.toString() : a.n + '/' + a.d;
+const qodd = a => (a.n % 2n) !== 0n;          // numerator odd
+function qpowInt(a, k) {
+  if (k === 0) return Q1;
+  const neg = k < 0; k = Math.abs(k);
+  const n = a.n ** BigInt(k), d = a.d ** BigInt(k);
+  return neg ? Q(d, n) : Q(n, d);
+}
+function qfloor(a) { let f = a.n / a.d; if (a.n < 0n && f * a.d !== a.n) f -= 1n; return f; }
+function qFromDecimal(s) {
+  const [i, f = ''] = s.split('.');
+  return Q(BigInt((i || '0') + f), 10n ** BigInt(f.length));
+}
+
+// ---------------------------------------------------------------- polynomials (arrays of Q, low → high)
+function ptrim(p) { let i = p.length; while (i > 0 && qz(p[i - 1])) i--; return i === p.length ? p : p.slice(0, i); }
+function padd(a, b) { const n = Math.max(a.length, b.length), r = []; for (let i = 0; i < n; i++) r.push(qadd(a[i] || Q0, b[i] || Q0)); return ptrim(r); }
+function pscale(a, q) { return qz(q) ? [] : a.map(c => qmul(c, q)); }
+function pmul(a, b) {
+  if (!a.length || !b.length) return [];
+  const r = new Array(a.length + b.length - 1).fill(Q0);
+  for (let i = 0; i < a.length; i++) { if (qz(a[i])) continue; for (let j = 0; j < b.length; j++) r[i + j] = qadd(r[i + j], qmul(a[i], b[j])); }
+  return ptrim(r);
+}
+const pdeg = p => p.length - 1;
+function pdivmod(a, b) {
+  let r = a.slice(); const db = pdeg(b), lb = b[db];
+  const q = new Array(Math.max(0, pdeg(a) - db + 1)).fill(Q0);
+  while (r.length && pdeg(r) >= db) {
+    const k = pdeg(r) - db, c = qdiv(r[pdeg(r)], lb);
+    q[k] = c;
+    for (let i = 0; i <= db; i++) r[i + k] = qsub(r[i + k], qmul(c, b[i]));
+    r = ptrim(r);
+  }
+  return { q: ptrim(q), r };
+}
+function pderiv(p) { const r = []; for (let i = 1; i < p.length; i++) r.push(qmul(p[i], Q(i))); return ptrim(r); }
+function pmonic(p) { return pscale(p, qdiv(Q1, p[pdeg(p)])); }
+function pgcd(a, b) { while (b.length) { const r = pdivmod(a, b).r; a = b; b = r; } return a.length ? pmonic(a) : a; }
+function pprim(p) {           // p = cont * ip, ip integer, primitive, positive lead
+  let l = 1n; for (const c of p) l = blcm(l, c.d);
+  let g = 0n; for (const c of p) g = bgcd(g, c.n * (l / c.d));
+  const sign = p[pdeg(p)].n < 0n ? -1n : 1n;
+  const ip = p.map(c => Q(c.n * (l / c.d) / g * sign));
+  return { cont: Q(g * sign, l), p: ip };
+}
+const pkey = p => p.map(qstr).join(',');
+function horner(pn, x) { let v = 0; for (let i = pn.length - 1; i >= 0; i--) v = v * x + pn[i]; return v; }
+
+// numeric complex roots (Aberth–Ehrlich)
+const rootCache = new Map();
+function numRoots(p) {
+  const key = pkey(p);
+  if (rootCache.has(key)) return rootCache.get(key);
+  const n = pdeg(p);
+  const a = p.map(qnum), lead = a[n], c = a.map(v => v / lead);
+  let R = 0;
+  for (let k = 1; k <= n; k++) R = Math.max(R, Math.pow(Math.abs(c[n - k]), 1 / k));
+  R = Math.max(R, 1e-3);
+  const zr = [], zi = [];
+  for (let k = 0; k < n; k++) { const ang = 2 * Math.PI * k / n + 0.4; zr.push(R * Math.cos(ang)); zi.push(R * Math.sin(ang)); }
+  for (let it = 0; it < 500; it++) {
+    let maxStep = 0;
+    for (let k = 0; k < n; k++) {
+      // p(z), p'(z)
+      let pr = c[n], pi = 0, dr = 0, di = 0;
+      for (let i = n - 1; i >= 0; i--) {
+        const ndr = dr * zr[k] - di * zi[k] + pr, ndi = dr * zi[k] + di * zr[k] + pi;
+        dr = ndr; di = ndi;
+        const npr = pr * zr[k] - pi * zi[k] + c[i], npi = pr * zi[k] + pi * zr[k];
+        pr = npr; pi = npi;
+      }
+      if (pr === 0 && pi === 0) continue;
+      const dd = dr * dr + di * di;
+      if (dd === 0) { zr[k] += 1e-3; continue; }
+      const rr = (pr * dr + pi * di) / dd, ri = (pi * dr - pr * di) / dd;   // ratio = p/p'
+      let sr = 0, si = 0;
+      for (let j = 0; j < n; j++) {
+        if (j === k) continue;
+        const xr = zr[k] - zr[j], xi = zi[k] - zi[j], m = xr * xr + xi * xi;
+        if (m === 0) continue;
+        sr += xr / m; si -= xi / m;
+      }
+      // w = ratio / (1 - ratio*s)
+      const tr = 1 - (rr * sr - ri * si), ti = -(rr * si + ri * sr), tm = tr * tr + ti * ti;
+      const wr = (rr * tr + ri * ti) / tm, wi = (ri * tr - rr * ti) / tm;
+      zr[k] -= wr; zi[k] -= wi;
+      const step = Math.hypot(wr, wi) / (1 + Math.hypot(zr[k], zi[k]));
+      if (step > maxStep) maxStep = step;
+    }
+    if (maxStep < 1e-15) break;
+  }
+  const out = zr.map((re, k) => ({ re, im: zi[k] }));
+  rootCache.set(key, out);
+  return out;
+}
+
+function divisors(n) {
+  n = babs(n);
+  if (n > 1000000000000n) return [1n, n];
+  const small = [], big = [];
+  for (let d = 1n; d * d <= n; d++) if (n % d === 0n) { small.push(d); if (d * d !== n) big.unshift(n / d); }
+  return small.concat(big);
+}
+function combos(n, k, cb) {
+  const idx = []; for (let i = 0; i < k; i++) idx.push(i);
+  while (true) {
+    if (cb(idx)) return true;
+    let i = k - 1;
+    while (i >= 0 && idx[i] === n - k + i) i--;
+    if (i < 0) return false;
+    idx[i]++;
+    for (let j = i + 1; j < k; j++) idx[j] = idx[j - 1] + 1;
+  }
+}
+
+// split a square-free primitive integer polynomial into irreducible factors over Q
+function splitIrreducible(p) {
+  const d = pdeg(p);
+  if (d <= 1) return [p];
+  const roots = numRoots(p);
+  const divs = divisors(p[d].n);
+  const maxK = Math.floor(d / 2);
+  for (let k = 1; k <= maxK; k++) {
+    if (k > 3 && d > 14) break;
+    let found = null;
+    combos(d, k, idx => {
+      let cr = [1], ci = [0];                    // monic product of (x - r)
+      for (const j of idx) {
+        const r = roots[j], nr = new Array(cr.length + 1).fill(0), ni = new Array(cr.length + 1).fill(0);
+        for (let i = 0; i < cr.length; i++) {
+          nr[i + 1] += cr[i]; ni[i + 1] += ci[i];
+          nr[i] -= cr[i] * r.re - ci[i] * r.im; ni[i] -= cr[i] * r.im + ci[i] * r.re;
+        }
+        cr = nr; ci = ni;
+      }
+      for (let i = 0; i < cr.length; i++) if (Math.abs(ci[i]) > 1e-6 * (1 + Math.abs(cr[i]))) return false;
+      for (const b of divs) {
+        const bn = Number(b), coeffs = [];
+        let ok = true;
+        for (const v of cr) {
+          const w = v * bn, rw = Math.round(w);
+          if (Math.abs(w) > 1e15 || Math.abs(w - rw) > 1e-6 * Math.max(1, Math.abs(w))) { ok = false; break; }
+          coeffs.push(Q(BigInt(rw)));
+        }
+        if (!ok) continue;
+        const cand = ptrim(coeffs);
+        if (pdeg(cand) !== k) continue;
+        if (pdivmod(p, cand).r.length === 0) { found = pprim(cand).p; return true; }
+      }
+      return false;
+    });
+    if (found) {
+      const rest = pprim(pdivmod(p, found).q).p;
+      return [found].concat(splitIrreducible(rest));
+    }
+  }
+  return [p];
+}
+
+const factorCache = new Map();
+function factorPoly(p) {            // p nonzero → { c, fs:[{p, e}] }
+  const key = pkey(p);
+  if (factorCache.has(key)) return factorCache.get(key);
+  const { cont, p: ip } = pprim(p);
+  const fs = [];
+  let out;
+  if (pdeg(ip) === 0) out = { c: cont, fs };
+  else {
+    let k = 0, q = ip;
+    while (qz(q[0])) { q = q.slice(1); k++; }
+    if (k) fs.push({ p: [Q0, Q1], e: k });
+    if (pdeg(q) > 0) {
+      let a = q, cc = pgcd(a, pderiv(a)), w = pdivmod(a, cc).q, i = 1;
+      while (pdeg(w) > 0) {
+        const y = pgcd(w, cc), z = pdivmod(w, y).q;
+        if (pdeg(z) > 0) for (const irr of splitIrreducible(pprim(z).p)) fs.push({ p: irr, e: i });
+        i++; w = y; cc = pdivmod(cc, y).q;
+      }
+    }
+    out = { c: cont, fs };
+  }
+  factorCache.set(key, out);
+  return out;
+}
+
+// ---------------------------------------------------------------- factored terms
+// Term = c · Π base^e · e^(ex)
+// bases: poly (integer coefficients, irreducible), int (prime, fractional exp), pi,
+//        fn (sin, cos, ln, abs, arctan, arcsin, arccos of a Term), sum (opaque sum of Terms)
+function mkT(c, bs, ex) { return { c, bs, ex: ex || null }; }
+const ZERO = mkT(Q0, new Map()), ONE = mkT(Q1, new Map());
+const constT = q => mkT(q, new Map());
+function polyBase(p) { return { k: 'poly', p, key: 'p[' + pkey(p) + ']', pn: p.map(qnum) }; }
+const intBase = n => ({ k: 'int', n, key: 'i' + n });
+const PIB = { k: 'pi', key: 'pi' };
+const fnBase = (f, a) => ({ k: 'fn', f, a, key: f + '(' + tkey(a) + ')' });
+const sumBase = ts => ({ k: 'sum', ts, key: 'S[' + ts.map(tkey).join(';') + ']' });
+function tkey(t) {
+  if (t._k) return t._k;
+  const ks = [...t.bs.keys()].sort();
+  t._k = qstr(t.c) + '*' + ks.map(k => k + '^' + qstr(t.bs.get(k).e)).join('*') + (t.ex ? '*E(' + tkey(t.ex) + ')' : '');
+  return t._k;
+}
+function baseT(b, e) { return normT(mkT(Q1, new Map([[b.key, { b, e: e || Q1 }]]))); }
+const isConstQ = t => t.bs.size === 0 && !t.ex;
+const polyLeadNeg = b => b.k === 'poly' && b.p[pdeg(b.p)].n < 0n;
+const XB = polyBase([Q0, Q1]);
+const X = mkT(Q1, new Map([[XB.key, { b: XB, e: Q1 }]]));
+
+function normT(t) {
+  if (qz(t.c)) return ZERO;
+  let c = t.c;
+  const bs = new Map();
+  for (const [k, v] of t.bs) if (!qz(v.e)) bs.set(k, v);
+  for (const [k, { b, e }] of [...bs]) {
+    if (b.k !== 'int') continue;
+    const f = qfloor(e);
+    if (f !== 0n) {
+      c = qmul(c, qpowInt(Q(b.n), Number(f)));
+      const fe = qsub(e, Q(f));
+      if (qz(fe)) bs.delete(k); else bs.set(k, { b, e: fe });
+    }
+  }
+  for (const [k, { b, e }] of [...bs]) {
+    if (!bs.has(k) || !polyLeadNeg(b)) continue;
+    const pb = polyBase(pscale(b.p, QM1));
+    if (qint(e)) {                              // (2-x)^n = (-1)^n (x-2)^n
+      bs.delete(k);
+      if (qodd(e)) c = qneg(c);
+      const cur = bs.get(pb.key), ne = cur ? qadd(cur.e, e) : e;
+      if (qz(ne)) bs.delete(pb.key); else bs.set(pb.key, { b: cur ? cur.b : pb, e: ne });
+    } else if (bs.has(pb.key) && qint(bs.get(pb.key).e)) {
+      const cur = bs.get(pb.key);
+      bs.delete(pb.key);
+      if (qodd(cur.e)) c = qneg(c);
+      const ne = qadd(e, cur.e);
+      if (qz(ne)) bs.delete(k); else bs.set(k, { b, e: ne });
+    }
+  }
+  let ex = t.ex;
+  if (ex && qz(ex.c)) ex = null;
+  for (const [k, { b, e }] of bs) {            // |g|^(2k) = g^(2k)
+    if (b.k === 'fn' && b.f === 'abs' && qint(e) && !qodd(e)) {
+      bs.delete(k);
+      return mulT(mkT(c, bs, ex), powT(b.a, e));
+    }
+  }
+  return mkT(c, bs, ex);
+}
+
+function mulT(a, b) {
+  if (qz(a.c) || qz(b.c)) return ZERO;
+  const bs = new Map(a.bs);
+  for (const [k, v] of b.bs) { const cur = bs.get(k); bs.set(k, cur ? { b: cur.b, e: qadd(cur.e, v.e) } : v); }
+  const ex = a.ex ? (b.ex ? addT([a.ex, b.ex]) : a.ex) : b.ex;
+  return normT(mkT(qmul(a.c, b.c), bs, ex));
+}
+const mulAll = (...ts) => ts.reduce(mulT, ONE);
+const scaleT = (t, q) => mulT(constT(q), t);
+function invT(t) {
+  if (qz(t.c)) throw new Error('Division by zero');
+  const bs = new Map();
+  for (const [k, { b, e }] of t.bs) bs.set(k, { b, e: qneg(e) });
+  return normT(mkT(qdiv(Q1, t.c), bs, t.ex ? scaleT(t.ex, QM1) : null));
+}
+
+function factorInt(n) {
+  const out = []; let m = n;
+  for (let p = 2n; p * p <= m && p < 1000000n; p++) {
+    if (m % p === 0n) { let k = 0; while (m % p === 0n) { m /= p; k++; } out.push([p, k]); }
+  }
+  if (m > 1n) out.push([m, 1]);
+  return out;
+}
+function constPow(c, q) {           // c > 0 unless q is an integer
+  if (qint(q)) return constT(qpowInt(c, Number(q.n)));
+  let res = ONE;
+  for (const [part, sg] of [[c.n, 1], [c.d, -1]]) {
+    for (const [p, k] of factorInt(part)) {
+      const b = intBase(p);
+      res = mulT(res, normT(mkT(Q1, new Map([[b.key, { b, e: qmul(Q(k * sg), q) }]]))));
+    }
+  }
+  return res;
+}
+const positiveBase = b => b.k === 'int' || b.k === 'pi' || (b.k === 'fn' && b.f === 'abs');
+
+function powT(t, q) {
+  if (qz(q)) return ONE;
+  if (qeq(q, Q1)) return t;
+  if (qz(t.c)) { if (qcmp(q, Q0) > 0) return ZERO; throw new Error('Division by zero'); }
+  let c = t.c;
+  const bs = new Map(t.bs);
+  let extra = ONE;
+  if (c.n < 0n && !qint(q)) {
+    if (q.d % 2n === 1n) { c = qneg(c); if (qodd(q)) extra = constT(QM1); }
+    else {
+      let done = false;
+      for (const [k, { b, e }] of [...bs]) {
+        if (b.k === 'poly' && qint(e) && qodd(e)) {
+          const nb = polyBase(pscale(b.p, QM1));
+          bs.delete(k); bs.set(nb.key, { b: nb, e });
+          c = qneg(c); done = true; break;
+        }
+      }
+      if (!done) return baseT(sumBase([t]), q);
+    }
+  }
+  let res = constPow(c, q);
+  const nbs = new Map();
+  for (const [k, { b, e }] of bs) {
+    const ne = qmul(e, q);
+    if (!qodd(e) && qodd(ne) && !positiveBase(b)) {      // (x^2)^(1/2) = |x|
+      res = mulT(res, baseT(fnBase('abs', baseT(b)), ne));
+      continue;
+    }
+    nbs.set(k, { b, e: ne });
+  }
+  return mulAll(res, normT(mkT(Q1, nbs, t.ex ? scaleT(t.ex, q) : null)), extra);
+}
+
+function expT(arg) {
+  if (qz(arg.c)) return ONE;
+  if (arg.bs.size === 1 && !arg.ex) {
+    const [{ b, e }] = arg.bs.values();
+    if (b.k === 'fn' && b.f === 'ln' && qeq(e, Q1)) return powT(b.a, arg.c);   // e^(k ln g) = g^k
+  }
+  return mkT(Q1, new Map(), arg);
+}
+function lnT(g) {
+  if (g.bs.size === 0 && g.ex && qeq(g.c, Q1)) return g.ex;
+  if (isConstQ(g) && qeq(g.c, Q1)) return ZERO;
+  return baseT(fnBase('ln', g));
+}
+function fnT(f, a) {
+  if (isConstQ(a)) {
+    if (qz(a.c)) {
+      if (f === 'sin' || f === 'arctan' || f === 'arcsin' || f === 'abs') return ZERO;
+      if (f === 'cos') return ONE;
+    }
+    if (f === 'abs') return constT(a.c.n < 0n ? qneg(a.c) : a.c);
+  }
+  return baseT(fnBase(f, a));
+}
+
+const factorTCache = new Map();
+function factorT(p) {
+  p = ptrim(p);
+  if (!p.length) return ZERO;
+  if (pdeg(p) === 0) return constT(p[0]);
+  const key = pkey(p);
+  if (factorTCache.has(key)) return factorTCache.get(key);
+  const { c, fs } = factorPoly(p);
+  const bs = new Map();
+  for (const { p: fp, e } of fs) {
+    const b = polyBase(fp), cur = bs.get(b.key);
+    bs.set(b.key, { b: cur ? cur.b : b, e: cur ? qadd(cur.e, Q(e)) : Q(e) });
+  }
+  const out = normT(mkT(c, bs, null));
+  factorTCache.set(key, out);
+  return out;
+}
+
+function unifyNeg(ts) {
+  const negs = new Map();
+  for (const t of ts) for (const { b } of t.bs.values()) if (polyLeadNeg(b)) negs.set(polyBase(pscale(b.p, QM1)).key, b);
+  if (!negs.size) return ts;
+  return ts.map(t => {
+    let c = t.c, changed = false;
+    const bs = new Map(t.bs);
+    for (const [pk, nb] of negs) {
+      const v = bs.get(pk);
+      if (v && qint(v.e)) {
+        bs.delete(pk);
+        if (qodd(v.e)) c = qneg(c);
+        const cur = bs.get(nb.key);
+        bs.set(nb.key, { b: nb, e: cur ? qadd(cur.e, v.e) : v.e });
+        changed = true;
+      }
+    }
+    return changed ? mkT(c, bs, t.ex) : t;
+  });
+}
+
+function distribute(r, depth) {
+  depth = depth || 0;
+  if (depth > 4) return [r];
+  for (const [k, { b, e }] of r.bs) {
+    if (b.k === 'sum' && qint(e) && e.n > 0n && e.n <= 4n) {
+      const rest = new Map(r.bs); rest.delete(k);
+      const base = mkT(r.c, rest, r.ex);
+      let list = [ONE];
+      for (let i = 0n; i < e.n; i++) {
+        const nl = [];
+        for (const a of list) for (const s of b.ts) nl.push(mulT(a, s));
+        list = nl;
+        if (list.length > 64) return [r];
+      }
+      return list.flatMap(s => distribute(mulT(normT(base), s), depth + 1));
+    }
+  }
+  return [r];
+}
+
+function splitPoly(r) {
+  let poly = [r.c];
+  const sbs = new Map();
+  for (const [k, { b, e }] of r.bs) {
+    if (b.k === 'poly') {
+      const f = qfloor(e);
+      if (f < 0n) { sbs.set(k, { b, e }); continue; }
+      const fe = qsub(e, Q(f));
+      for (let i = 0n; i < f; i++) poly = pmul(poly, b.p);
+      if (!qz(fe)) sbs.set(k, { b, e: fe });
+    } else sbs.set(k, { b, e });
+  }
+  return { sig: mkT(Q1, sbs, r.ex), poly };
+}
+
+function hasBases(t) { return t.bs.size > 0 || !!t.ex; }
+
+// P·S·sin²(g) + P·S·cos²(g) → P·S, applied to the grouped terms of a sum
+function pythagorean(groups) {
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [ka, A] of groups) {
+      for (const { b, e } of A.sig.bs.values()) {
+        if (b.k !== 'fn' || b.f !== 'sin' || !qint(e) || qcmp(e, Q(2)) < 0) continue;
+        const reduced = mulT(A.sig, baseT(b, Q(-2)));
+        const kb = tkey(mulT(reduced, baseT(fnBase('cos', b.a), Q(2))));
+        const B = groups.get(kb);
+        if (!B || kb === ka || pkey(B.poly) !== pkey(A.poly)) continue;
+        groups.delete(ka); groups.delete(kb);
+        const kr = tkey(reduced), R = groups.get(kr);
+        if (R) R.poly = padd(R.poly, A.poly); else groups.set(kr, { sig: reduced, poly: A.poly });
+        changed = true;
+        break;
+      }
+      if (changed) break;
+    }
+  }
+}
+
+function addT(list) {
+  let ts = list.filter(t => !qz(t.c));
+  if (!ts.length) return ZERO;
+  if (ts.length === 1) return ts[0];
+  ts = unifyNeg(ts);
+  const keys = new Map();
+  for (const t of ts) for (const [k, v] of t.bs) keys.set(k, v.b);
+  const gbs = new Map();
+  for (const [k, b] of keys) {
+    let m = null;
+    for (const t of ts) { const v = t.bs.get(k), e = v ? v.e : Q0; if (m === null || qcmp(e, m) < 0) m = e; }
+    if (!qz(m)) gbs.set(k, { b, e: m });
+  }
+  const ex0 = ts[0].ex;
+  const gex = ex0 && ts.every(t => t.ex && tkey(t.ex) === tkey(ex0)) ? ex0 : null;
+  const G = mkT(Q1, gbs, gex);
+  const Ginv = invT(G);
+  const R = [];
+  for (const t of ts) R.push(...distribute(mulT(t, Ginv)));
+  const groups = new Map();
+  for (const r of R) {
+    const { sig, poly } = splitPoly(r), k = tkey(sig), g = groups.get(k);
+    if (g) g.poly = padd(g.poly, poly); else groups.set(k, { sig, poly });
+  }
+  pythagorean(groups);
+  const gs = [...groups.values()].filter(g => g.poly.length);
+  if (!gs.length) return ZERO;
+  if (gs.length === 1) return mulAll(G, gs[0].sig, factorT(gs[0].poly));
+  let H = gs[0].poly;
+  for (const g of gs.slice(1)) H = pgcd(H, g.poly);
+  let terms = gs.map(g => mulT(g.sig, factorT(pdivmod(g.poly, H).q)));
+  let cn = 0n, cd = 1n;
+  for (const t of terms) { cn = bgcd(cn, t.c.n); cd = blcm(cd, t.c.d); }
+  let cont = Q(cn, cd);
+  terms = terms.map(t => scaleT(t, qdiv(Q1, cont)));
+  terms.sort((a, b) => tkey(a) < tkey(b) ? -1 : 1);
+  // pick the overall sign: most positive terms, then a positive constant term, then the first term
+  // keep the outside sign positive unless most of the terms inside are negative
+  const pos = terms.filter(t => t.c.n > 0n).length;
+  if (terms.length - pos > pos) { cont = qneg(cont); terms = terms.map(t => scaleT(t, QM1)); }
+  return mulAll(G, constT(cont), factorT(H), baseT(sumBase(terms)));
+}
+
+// ---------------------------------------------------------------- differentiation
+function dBase(b) {
+  switch (b.k) {
+    case 'poly': return factorT(pderiv(b.p));
+    case 'int': case 'pi': return ZERO;
+    case 'sum': return addT(b.ts.map(dT));
+    case 'fn': {
+      const g = b.a, dg = dT(g);
+      if (qz(dg.c)) return ZERO;
+      const omg2 = () => addT([ONE, scaleT(powT(g, Q(2)), QM1)]);
+      switch (b.f) {
+        case 'sin': return mulT(fnT('cos', g), dg);
+        case 'cos': return mulT(scaleT(fnT('sin', g), QM1), dg);
+        case 'ln': return mulT(invT(g), dg);
+        case 'abs': return mulAll(g, powT(baseT(b), QM1), dg);
+        case 'arctan': return mulT(powT(addT([ONE, powT(g, Q(2))]), QM1), dg);
+        case 'arcsin': return mulT(powT(omg2(), Q(-1, 2)), dg);
+        case 'arccos': return mulT(scaleT(powT(omg2(), Q(-1, 2)), QM1), dg);
+      }
+    }
+  }
+  throw new Error('Cannot differentiate ' + b.k);
+}
+function dT(t) {
+  if (qz(t.c)) return ZERO;
+  const parts = [];
+  for (const [k, { b, e }] of t.bs) {
+    const db = dBase(b);
+    if (qz(db.c)) continue;
+    const bs = new Map(t.bs); bs.set(k, { b, e: qsub(e, Q1) });
+    parts.push(mulAll(constT(e), normT(mkT(t.c, bs, t.ex)), db));
+  }
+  if (t.ex) { const de = dT(t.ex); if (!qz(de.c)) parts.push(mulT(t, de)); }
+  return addT(parts);
+}
+
+// ---------------------------------------------------------------- numeric evaluation
+function rpow(v, e) {
+  if (qint(e)) return Math.pow(v, Number(e.n));
+  if (v < 0) {
+    if (v > -1e-13) v = 0;
+    else if (e.d % 2n === 0n) return NaN;
+    else { const r = Math.pow(-v, qnum(e)); return qodd(e) ? -r : r; }
+  }
+  return Math.pow(v, qnum(e));
+}
+function evalBase(b, x) {
+  switch (b.k) {
+    case 'poly': return horner(b.pn, x);
+    case 'int': return Number(b.n);
+    case 'pi': return Math.PI;
+    case 'sum': { let s = 0; for (const t of b.ts) s += evalT(t, x); return s; }
+    case 'fn': {
+      const a = evalT(b.a, x);
+      switch (b.f) {
+        case 'sin': return Math.sin(a);
+        case 'cos': return Math.cos(a);
+        case 'ln': return a > 0 ? Math.log(a) : NaN;
+        case 'abs': return Math.abs(a);
+        case 'arctan': return Math.atan(a);
+        case 'arcsin': return Math.abs(a) <= 1 + 1e-12 ? Math.asin(Math.max(-1, Math.min(1, a))) : NaN;
+        case 'arccos': return Math.abs(a) <= 1 + 1e-12 ? Math.acos(Math.max(-1, Math.min(1, a))) : NaN;
+      }
+    }
+  }
+  return NaN;
+}
+// Bases whose exponents have even denominators are read as one shared radical:
+// (x-1)^(1/2)(x+1)^(1/2) means sqrt((x-1)(x+1)), and b^(3/2) means b·sqrt(b).
+function evalPlan(t) {
+  if (t._ev) return t._ev;
+  let L = 1n;
+  const items = [];
+  for (const { b, e } of t.bs.values()) {
+    if (qint(e)) items.push({ b, kind: 'int', n: Number(e.n), neg: qcmp(e, Q0) < 0 });
+    else if (e.d % 2n === 1n) items.push({ b, kind: 'odd', e, neg: qcmp(e, Q0) < 0 });
+    else {
+      const f = qfloor(e), frac = qsub(e, Q(f));
+      L = blcm(L, frac.d);
+      items.push({ b, kind: 'even', f: Number(f), frac, fn: qnum(frac), neg: qcmp(e, Q0) < 0 });
+    }
+  }
+  for (const it of items) if (it.kind === 'even') it.oddShare = ((it.frac.n * (L / it.frac.d)) % 2n) !== 0n;
+  t._ev = items;
+  return items;
+}
+function evalT(t, x) {
+  let v = qnum(t.c), groupNeg = false;
+  for (const it of evalPlan(t)) {
+    let bv = evalBase(it.b, x);
+    if (Number.isNaN(bv)) return NaN;
+    if (bv === 0 && it.neg) return NaN;
+    if (it.kind === 'int') v *= Math.pow(bv, it.n);
+    else if (it.kind === 'odd') v *= rpow(bv, it.e);
+    else {
+      if (bv < 0 && bv > -1e-13) bv = 0;
+      v *= Math.pow(bv, it.f) * Math.pow(Math.abs(bv), it.fn);
+      if (bv < 0 && it.oddShare) groupNeg = !groupNeg;
+    }
+  }
+  if (groupNeg) return NaN;
+  if (t.ex) v *= Math.exp(evalT(t.ex, x));
+  return v;
+}
+function signT(t, x) {
+  if (qz(t.c)) return 0;
+  let s = t.c.n < 0n ? -1 : 1, groupNeg = false;
+  for (const it of evalPlan(t)) {
+    const bv = evalBase(it.b, x);
+    if (!Number.isFinite(bv)) return NaN;
+    if (bv === 0) return it.neg ? NaN : 0;
+    if (bv > 0) continue;
+    if (it.kind === 'int') { if (it.n % 2) s = -s; }
+    else if (it.kind === 'odd') { if (qodd(it.e)) s = -s; }
+    else { if (it.f % 2) s = -s; if (it.oddShare) groupNeg = !groupNeg; }
+  }
+  if (groupNeg) return NaN;
+  if (t.ex && Number.isNaN(evalT(t.ex, x))) return NaN;
+  return s;
+}
+function baseZeroAt(b, x) {
+  if (b.k === 'poly') {
+    let s = 0, ax = Math.abs(x), pw = 1;
+    for (const c of b.pn) { s += Math.abs(c) * pw; pw *= ax; }
+    return Math.abs(horner(b.pn, x)) <= 1e-9 * s;
+  }
+  const v = evalBase(b, x);
+  return Number.isFinite(v) && Math.abs(v) <= 1e-10;
+}
+function zeroAt(t, x) {
+  if (qz(t.c)) return true;
+  for (const { b, e } of t.bs.values()) if (qcmp(e, Q0) > 0 && baseZeroAt(b, x)) return true;
+  return false;
+}
+function poleAt(t, x) {
+  for (const { b, e } of t.bs.values()) {
+    if (qcmp(e, Q0) < 0 && baseZeroAt(b, x)) return true;
+    if (b.k === 'fn' && poleAt(b.a, x)) return true;
+    if (b.k === 'sum' && b.ts.some(s => poleAt(s, x))) return true;
+  }
+  if (t.ex && poleAt(t.ex, x)) return true;
+  if (qz(t.c)) return false;
+  const v = evalT(t, x);
+  return Number.isNaN(v);
+}
+
+// ---------------------------------------------------------------- exact labels for points
+function qTex(q) {
+  if (q.d === 1n) return q.n.toString();
+  return (q.n < 0n ? '-' : '') + '\\frac{' + babs(q.n) + '}{' + q.d + '}';
+}
+// "Decimal" mode: every chart value rounded to 4 places (trailing zeros dropped)
+function dec4(x) {
+  const s = x.toFixed(4).replace(/\.?0+$/, '');
+  return s === '-0' ? '0' : s;
+}
+function fmtDec(x) {
+  if (Math.abs(x) < 1e-12) return '0';
+  let s = x.toFixed(Math.abs(x) >= 100 ? 1 : 3);
+  s = s.replace(/\.?0+$/, '');
+  return s;
+}
+function sqrtSimplify(n) {        // n = s^2 · m
+  let s = 1n, m = n;
+  for (let f = 2n; f * f <= m && f < 100000n; f++) while (m % (f * f) === 0n) { m /= f * f; s *= f; }
+  return [s, m];
+}
+function surdTex(P, S, m, Dn, sign) {
+  const rad = (S === 1n ? '' : S.toString()) + '\\sqrt{' + m + '}';
+  if (P === 0n) {
+    const core = Dn === 1n ? rad : '\\frac{' + rad + '}{' + Dn + '}';
+    return (sign < 0 ? '-' : '') + core;
+  }
+  const numer = P.toString() + (sign < 0 ? '-' : '+') + rad;
+  return Dn === 1n ? numer : '\\frac{' + numer + '}{' + Dn + '}';
+}
+function recognize(x) {
+  if (Math.abs(x) < 1e-12) return { tex: '0', rank: 2 };
+  const tol = 1e-9 * Math.max(1, Math.abs(x));
+  for (let q = 1; q <= 72; q++) { const p = Math.round(x * q); if (Math.abs(x - p / q) < tol) return { tex: qTex(Q(p, q)), rank: 2 }; }
+  const r = x / Math.PI;
+  for (let n = 1; n <= 12; n++) {
+    const k = Math.round(r * n);
+    if (k !== 0 && Math.abs(r - k / n) < 1e-10) {
+      const g = Number(bgcd(BigInt(k), BigInt(n))), kk = k / g, nn = n / g;
+      const sgn = kk < 0 ? '-' : '', ka = Math.abs(kk);
+      const top = (ka === 1 ? '' : ka) + '\\pi';
+      return { tex: sgn + (nn === 1 ? top : '\\frac{' + top + '}{' + nn + '}'), rank: 2 };
+    }
+  }
+  const eTab = [[1, 'e'], [2, 'e^{2}'], [3, 'e^{3}'], [-1, '\\frac{1}{e}'], [-2, '\\frac{1}{e^{2}}'], [0.5, '\\sqrt{e}'], [-0.5, '\\frac{1}{\\sqrt{e}}'], [1.5, 'e^{3/2}']];
+  if (x > 0) for (const [k, tx] of eTab) if (Math.abs(x - Math.exp(k)) < tol) return { tex: tx, rank: 2 };
+  const s2 = x * x;
+  for (let q = 1; q <= 12; q++) {
+    const p = Math.round(s2 * q);
+    if (p > 0 && Math.abs(s2 - p / q) < 1e-9 * Math.max(1, s2)) {
+      // sqrt(p/q) = sqrt(p q)/q
+      const [s, m] = sqrtSimplify(BigInt(p * q));
+      if (m === 1n) break;
+      const g = bgcd(s, BigInt(q));
+      return { tex: surdTex(0n, s / g, m, BigInt(q) / g, x < 0 ? -1 : 1), rank: 2 };
+    }
+  }
+  return { tex: fmtDec(x), rank: 1, approx: true };
+}
+
+// exact form for a function value: everything recognize() knows, plus k·∛m and (p/q)·e^k
+function recognizeValue(v) {
+  const r = recognize(v);
+  if (!r.approx) return r.tex;
+  const c = v * v * v, p = Math.round(c);
+  if (p !== 0 && Math.abs(p) <= 100000 && Math.abs(c - p) < 1e-7 * Math.max(1, Math.abs(c))) {
+    let s = 1, m = Math.abs(p);
+    for (let f = 2; f * f * f <= m; f++) while (m % (f * f * f) === 0) { m /= f * f * f; s *= f; }
+    if (m !== 1) return (p < 0 ? '-' : '') + (s === 1 ? '' : s) + '\\sqrt[3]{' + m + '}';
+  }
+  const ePow = [[1, 'e'], [2, 'e^{2}'], [3, 'e^{3}'], [0.5, '\\sqrt{e}'], [1.5, 'e^{3/2}']];
+  for (const [k, et] of ePow) {
+    for (const sgn of [1, -1]) {
+      const a = v / Math.exp(sgn * k);
+      for (let q = 1; q <= 12; q++) {
+        const n = Math.round(a * q);
+        if (n === 0 || Math.abs(a - n / q) > 1e-9 * Math.max(1, Math.abs(a))) continue;
+        const g = Number(bgcd(BigInt(n), BigInt(q))), nn = Math.abs(n / g), qq = q / g, neg = n < 0 ? '-' : '';
+        if (sgn > 0) {
+          const top = (nn === 1 ? '' : nn) + et;
+          return neg + (qq === 1 ? top : '\\frac{' + top + '}{' + qq + '}');
+        }
+        return neg + '\\frac{' + nn + '}{' + (qq === 1 ? '' : qq) + et + '}';
+      }
+    }
+  }
+  return v.toFixed(3);
+}
+
+const realRootCache = new Map();
+function polyRealRoots(p) {           // integer poly → [{x, tex, rank}]
+  const key = pkey(p);
+  if (realRootCache.has(key)) return realRootCache.get(key);
+  const d = pdeg(p);
+  let out = [];
+  if (d === 1) {
+    const q = qdiv(qneg(p[0]), p[1]);
+    out = [{ x: qnum(q), tex: qTex(q), rank: 3 }];
+  } else if (d === 2) {
+    const a = p[2].n, b = p[1].n, c = p[0].n, D = b * b - 4n * a * c;
+    if (D >= 0n) {
+      const [s, m] = sqrtSimplify(D);
+      if (m === 1n) {
+        for (const sg of [-1n, 1n]) { const q = Q(-b + sg * s, 2n * a); out.push({ x: qnum(q), tex: qTex(q), rank: 3 }); }
+      } else {
+        const g = bgcd(bgcd(b, s), 2n * a), P = -b / g, S = s / g, Dn = 2n * a / g;
+        const sq = Math.sqrt(Number(D));
+        for (const sg of [-1, 1]) out.push({ x: (Number(-b) + sg * sq) / Number(2n * a), tex: surdTex(P, S, m, Dn, sg), rank: 3 });
+      }
+    }
+  } else {
+    const pn = p.map(qnum), dp = pderiv(p).map(qnum);
+    for (const r of numRoots(p)) {
+      if (Math.abs(r.im) > 1e-7 * (1 + Math.abs(r.re))) continue;
+      let x = r.re;
+      for (let i = 0; i < 8; i++) { const dv = horner(dp, x); if (!dv) break; x -= horner(pn, x) / dv; }
+      const rec = recognize(x);
+      out.push({ x, tex: rec.tex, rank: rec.approx ? 1 : 2, approx: rec.approx });
+    }
+  }
+  out.sort((u, v) => u.x - v.x);
+  realRootCache.set(key, out);
+  return out;
+}
+
+function scanZeros(f, L, R) {
+  const N = 4000, h = (R - L) / N, xs = [], vs = [];
+  for (let i = 0; i <= N; i++) { const x = L + i * h; xs.push(x); vs.push(f(x)); }
+  const out = [];
+  const ok = v => Number.isFinite(v);
+  for (let i = 0; i <= N; i++) {
+    const v = vs[i];
+    if (!ok(v)) continue;
+    if (v === 0) { out.push(xs[i]); continue; }
+    if (i < N && ok(vs[i + 1]) && vs[i + 1] !== 0 && Math.sign(v) !== Math.sign(vs[i + 1])) {
+      let a = xs[i], b = xs[i + 1], fa = v;
+      for (let k = 0; k < 80; k++) {
+        const m = (a + b) / 2, fm = f(m);
+        if (!ok(fm)) break;
+        if (fm === 0) { a = b = m; break; }
+        if (Math.sign(fm) === Math.sign(fa)) { a = m; fa = fm; } else b = m;
+      }
+      const m = (a + b) / 2, fm = Math.abs(f(m));
+      if (fm < 1e-6 * (1 + Math.abs(v) + Math.abs(vs[i + 1]))) out.push(m);
+      continue;
+    }
+    if (i > 0 && i < N && ok(vs[i - 1]) && ok(vs[i + 1]) && Math.abs(v) < Math.abs(vs[i - 1]) && Math.abs(v) <= Math.abs(vs[i + 1]) &&
+        Math.sign(vs[i - 1]) === Math.sign(v) && Math.sign(vs[i + 1]) === Math.sign(v)) {
+      let a = xs[i - 1], b = xs[i + 1];
+      const g = (Math.sqrt(5) - 1) / 2;
+      for (let k = 0; k < 100; k++) {
+        const c = b - g * (b - a), d = a + g * (b - a);
+        if (Math.abs(f(c)) < Math.abs(f(d))) b = d; else a = c;
+      }
+      const m = (a + b) / 2;
+      if (Math.abs(f(m)) < 1e-9) out.push(m);
+    }
+  }
+  return out.length > 100 ? [] : out;     // an identically-zero expression, not real zeros
+}
+
+function numericPts(f, win) {
+  return scanZeros(f, win.L, win.R).map(x => { const r = recognize(x); return { x, tex: r.tex, rank: r.approx ? 1 : 2, approx: r.approx }; });
+}
+function inWin(p, win) { return p.x >= win.L - 1e-9 && p.x <= win.R + 1e-9; }
+
+function baseZeroPts(b, win) {
+  switch (b.k) {
+    case 'poly': return polyRealRoots(b.p).filter(p => inWin(p, win));
+    case 'int': case 'pi': return [];
+    case 'fn': {
+      const g = b.a;
+      switch (b.f) {
+        case 'ln': return termPts(addT([g, constT(QM1)]), win).zeros;
+        case 'arccos': return termPts(addT([g, constT(QM1)]), win).zeros;
+        case 'abs': case 'arctan': case 'arcsin': return termPts(g, win).zeros;
+        default: return numericPts(x => evalBase(b, x), win);
+      }
+    }
+    case 'sum': return numericPts(x => evalBase(b, x), win);
+  }
+  return [];
+}
+function termPts(t, win) {
+  const res = { zeros: [], poles: [], other: [] };
+  if (qz(t.c)) return res;
+  for (const { b, e } of t.bs.values()) {
+    const z = baseZeroPts(b, win);
+    (qcmp(e, Q0) > 0 ? res.zeros : res.poles).push(...z);
+    if (b.k === 'fn') {
+      const inner = termPts(b.a, win);
+      res.poles.push(...inner.poles); res.other.push(...inner.zeros, ...inner.other);
+    } else if (b.k === 'sum') {
+      for (const s of b.ts) { const inner = termPts(s, win); res.poles.push(...inner.poles); res.other.push(...inner.zeros, ...inner.other); }
+    }
+  }
+  if (t.ex) { const inner = termPts(t.ex, win); res.poles.push(...inner.poles); res.other.push(...inner.zeros, ...inner.other); }
+  return res;
+}
+function mergePts(list) {
+  const s = list.slice().sort((a, b) => a.x - b.x), out = [];
+  for (const p of s) {
+    const last = out[out.length - 1];
+    if (last && Math.abs(p.x - last.x) < 1e-8 * Math.max(1, Math.abs(p.x))) {
+      if (p.rank > last.rank) out[out.length - 1] = p;
+    } else out.push(p);
+  }
+  return out;
+}
+function collectRootMagnitude(t, acc) {
+  for (const { b } of t.bs.values()) {
+    if (b.k === 'poly') for (const r of polyRealRoots(b.p)) acc.m = Math.max(acc.m, Math.abs(r.x));
+    else if (b.k === 'fn') collectRootMagnitude(b.a, acc);
+    else if (b.k === 'sum') b.ts.forEach(s => collectRootMagnitude(s, acc));
+  }
+  if (t.ex) collectRootMagnitude(t.ex, acc);
+}
+
+// ---------------------------------------------------------------- parser
+const NAMES = ['arcsin', 'arccos', 'arctan', 'asin', 'acos', 'atan', 'sqrt', 'cbrt', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'exp', 'abs', 'log', 'ln', 'pi', 'e', 'x'];
+const FUNCS = new Set(['arcsin', 'arccos', 'arctan', 'sqrt', 'cbrt', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'exp', 'abs', 'log', 'ln']);
+const ALIAS = { asin: 'arcsin', acos: 'arccos', atan: 'arctan' };
+
+function tokenize(src) {
+  let s = src.replace(/^\s*(f\s*\(\s*x\s*\)|y)\s*=/i, '')
+    .replace(/[−–—]/g, '-').replace(/[·×∙⋅]/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi')
+    .replace(/√/g, 'sqrt').replace(/∛/g, 'cbrt').replace(/²/g, '^2').replace(/³/g, '^3').replace(/\*\*/g, '^');
+  const toks = [];
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (/[0-9.]/.test(ch)) {
+      const m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+      if (!m) throw new Error('Could not read the number at "' + s.slice(i, i + 6) + '"');
+      toks.push({ t: 'num', v: m[1] }); i += m[1].length; continue;
+    }
+    if (/[a-zA-Z]/.test(ch)) {
+      const m = /^[a-zA-Z]+/.exec(s.slice(i))[0];
+      let j = 0;
+      const low = m.toLowerCase();
+      while (j < low.length) {
+        const name = NAMES.find(n => low.startsWith(n, j));
+        if (!name) throw new Error('Unknown symbol "' + m.slice(j) + '". Use x as the variable; functions: sin, cos, tan, sec, csc, cot, ln, log, sqrt, abs, e^, arcsin, arctan.');
+        const nm = ALIAS[name] || name;
+        toks.push(FUNCS.has(nm) ? { t: 'fn', v: nm } : { t: 'id', v: nm });
+        j += name.length;
+      }
+      i += m.length; continue;
+    }
+    if ('+-*/^()[]{}|,_'.includes(ch)) { toks.push({ t: 'op', v: ch === '[' || ch === '{' ? '(' : ch === ']' || ch === '}' ? ')' : ch }); i++; continue; }
+    throw new Error('Unexpected character "' + ch + '"');
+  }
+  return toks;
+}
+
+function parse(src) {
+  if (!src || !src.trim()) throw new Error('Type a function of x, for example x^3 - 12x.');
+  const toks = tokenize(src);
+  let pos = 0, absDepth = 0;
+  const peek = () => toks[pos];
+  const isOp = (v) => peek() && peek().t === 'op' && peek().v === v;
+  const expect = v => { if (!isOp(v)) throw new Error(v === ')' ? 'Missing a closing parenthesis.' : 'Expected "' + v + '".'); pos++; };
+  function startsPrimary() {
+    const t = peek();
+    if (!t) return false;
+    if (t.t === 'num' || t.t === 'id' || t.t === 'fn') return true;
+    if (t.t === 'op' && t.v === '(') return true;
+    if (t.t === 'op' && t.v === '|' && absDepth === 0) return true;
+    return false;
+  }
+  function parseExpr() {
+    const terms = [parseTerm()];
+    while (isOp('+') || isOp('-')) {
+      const op = toks[pos++].v;
+      const t = parseTerm();
+      terms.push(op === '-' ? { t: 'neg', a: t } : t);
+    }
+    return terms.length === 1 ? terms[0] : { t: 'add', a: terms };
+  }
+  function parseTerm() {
+    let left = parseUnary();
+    while (true) {
+      if (isOp('*')) { pos++; left = mulNode(left, parseUnary()); }
+      else if (isOp('/')) { pos++; left = { t: 'div', a: left, b: parseUnary() }; }
+      else if (startsPrimary()) left = mulNode(left, parsePower());
+      else break;
+    }
+    return left;
+  }
+  function mulNode(a, b) { return a.t === 'mul' ? { t: 'mul', a: a.a.concat([b]) } : { t: 'mul', a: [a, b] }; }
+  function parseUnary() {
+    if (isOp('-')) { pos++; return { t: 'neg', a: parseUnary() }; }
+    if (isOp('+')) { pos++; return parseUnary(); }
+    return parsePower();
+  }
+  function parsePower() {
+    const b = parsePrimary();
+    if (isOp('^')) { pos++; return { t: 'pow', a: b, b: parseUnary() }; }
+    return b;
+  }
+  function parsePrimary() {
+    const t = peek();
+    if (!t) throw new Error('The expression ends too soon.');
+    if (t.t === 'num') { pos++; return { t: 'num', v: qFromDecimal(t.v), src: t.v }; }
+    if (t.t === 'id') { pos++; return { t: t.v }; }
+    if (t.t === 'op' && t.v === '(') { pos++; const e = parseExpr(); expect(')'); return { t: 'paren', a: e }; }
+    if (t.t === 'op' && t.v === '|') { pos++; absDepth++; const e = parseExpr(); absDepth--; expect('|'); return { t: 'fn', f: 'abs', a: e }; }
+    if (t.t === 'fn') {
+      pos++;
+      let f = t.v, base = null, power = null;
+      if (f === 'log' && isOp('_')) {
+        pos++;
+        const bt = peek();
+        if (bt && bt.t === 'num') { pos++; base = { t: 'num', v: qFromDecimal(bt.v), src: bt.v }; }
+        else if (isOp('(')) { pos++; base = parseExpr(); expect(')'); }
+        else throw new Error('Write a log base like log_2(x).');
+      }
+      if (isOp('^') && f !== 'sqrt' && f !== 'cbrt' && f !== 'exp') {
+        pos++;
+        const neg = isOp('-'); if (neg) pos++;
+        const pt = peek();
+        if (!pt || pt.t !== 'num') throw new Error('Write powers of functions like sin^2(x).');
+        pos++;
+        power = { t: 'num', v: qFromDecimal(pt.v), src: pt.v };
+        if (neg) {
+          if (pt.v === '1' && ['sin', 'cos', 'tan'].includes(f)) { f = 'arc' + f; power = null; }
+          else power = { t: 'neg', a: power };
+        }
+      }
+      let arg;
+      if (isOp('(')) { pos++; arg = parseExpr(); expect(')'); }
+      else {
+        if (!startsPrimary() && !isOp('-')) throw new Error('"' + f + '" needs an argument, like ' + f + '(x).');
+        arg = isOp('-') ? (pos++, { t: 'neg', a: parsePower() }) : parsePower();
+        if (arg.t === 'num' && peek() && (peek().t === 'id')) arg = mulNode(arg, parsePower());
+      }
+      let node = { t: 'fn', f, a: arg };
+      if (base) node.base = base;
+      if (power) node = { t: 'pow', a: node, b: power };
+      return node;
+    }
+    if (t.t === 'op' && t.v === ')') throw new Error('There is an extra closing parenthesis.');
+    throw new Error('Unexpected "' + t.v + '".');
+  }
+  const ast = parseExpr();
+  if (pos < toks.length) {
+    const t = toks[pos];
+    throw new Error(t.v === ')' ? 'There is an extra closing parenthesis.' : 'Unexpected "' + t.v + '".');
+  }
+  return ast;
+}
+const unparen = n => { while (n.t === 'paren') n = n.a; return n; };
+
+// AST → Term (collecting domain conditions)
+function toT(n, conds) {
+  switch (n.t) {
+    case 'paren': return toT(n.a, conds);
+    case 'num': return constT(n.v);
+    case 'x': return X;
+    case 'pi': return baseT(PIB);
+    case 'e': return expT(ONE);
+    case 'add': return addT(n.a.map(c => toT(c, conds)));
+    case 'neg': return scaleT(toT(n.a, conds), QM1);
+    case 'mul': return mulAll(...n.a.map(c => toT(c, conds)));
+    case 'div': {
+      const a = toT(n.a, conds), b = toT(n.b, conds);
+      if (qz(b.c)) throw new Error('Division by zero.');
+      conds.push({ t: b, k: 'ne0' });
+      return mulT(a, invT(b));
+    }
+    case 'pow': {
+      const a = toT(n.a, conds), b = toT(n.b, conds);
+      if (isConstQ(b)) {
+        const q = b.c;
+        if (qcmp(q, Q0) < 0) { if (qz(a.c)) throw new Error('Division by zero.'); conds.push({ t: a, k: 'ne0' }); }
+        if (!qint(q) && q.d % 2n === 0n) conds.push({ t: a, k: 'ge0' });
+        return powT(a, q);
+      }
+      if (a.bs.size === 0 && a.ex && qeq(a.c, Q1)) return expT(mulT(a.ex, b));
+      if (isConstQ(a)) {
+        if (qcmp(a.c, Q0) <= 0) throw new Error('A negative or zero base with a variable exponent is not a real function.');
+        return expT(mulT(b, lnT(a)));
+      }
+      conds.push({ t: a, k: 'gt0' });
+      return expT(mulT(b, lnT(a)));
+    }
+    case 'fn': {
+      const a = toT(n.a, conds);
+      switch (n.f) {
+        case 'sqrt': conds.push({ t: a, k: 'ge0' }); return powT(a, Q(1, 2));
+        case 'cbrt': return powT(a, Q(1, 3));
+        case 'exp': return expT(a);
+        case 'ln': conds.push({ t: a, k: 'gt0' }); return lnT(a);
+        case 'log': {
+          conds.push({ t: a, k: 'gt0' });
+          const base = n.base ? toT(n.base, conds) : constT(Q(10));
+          return mulT(lnT(a), invT(lnT(base)));
+        }
+        case 'sin': case 'cos': case 'abs': case 'arctan': return fnT(n.f, a);
+        case 'tan': { const c = fnT('cos', a); conds.push({ t: c, k: 'ne0' }); return mulT(fnT('sin', a), invT(c)); }
+        case 'sec': { const c = fnT('cos', a); conds.push({ t: c, k: 'ne0' }); return invT(c); }
+        case 'csc': { const s = fnT('sin', a); conds.push({ t: s, k: 'ne0' }); return invT(s); }
+        case 'cot': { const s = fnT('sin', a); conds.push({ t: s, k: 'ne0' }); return mulT(fnT('cos', a), invT(s)); }
+        case 'arcsin': case 'arccos':
+          conds.push({ t: addT([ONE, scaleT(powT(a, Q(2)), QM1)]), k: 'ge0' });
+          return fnT(n.f, a);
+      }
+    }
+  }
+  throw new Error('Unsupported expression.');
+}
+
+// ---------------------------------------------------------------- TeX output
+function monoTex(c, i, first) {       // c: Q coefficient, i: power
+  const neg = c.n < 0n, a = neg ? qneg(c) : c;
+  const xs = i === 0 ? '' : i === 1 ? 'x' : 'x^{' + i + '}';
+  let body;
+  if (a.d === 1n) body = (a.n === 1n && i > 0) ? xs : a.n + xs;
+  else body = '\\frac{' + ((a.n === 1n && i > 0) ? xs : a.n + xs) + '}{' + a.d + '}';
+  return (neg ? '-' : first ? '' : '+') + body;
+}
+function polyTex(p) {
+  const idx = [];
+  for (let i = pdeg(p); i >= 0; i--) if (!qz(p[i])) idx.push(i);
+  if (p[pdeg(p)].n < 0n && !qz(p[0]) && p[0].n > 0n) idx.reverse();   // 2 - x instead of -x + 2
+  return idx.map((i, j) => monoTex(p[i], i, j === 0)).join('');
+}
+const polyTerms = p => p.filter(c => !qz(c)).length;
+function isPolyTerm(t) {
+  if (t.ex) return false;
+  for (const { b, e } of t.bs.values()) if (b.k !== 'poly' || !qint(e) || e.n < 0n) return false;
+  return true;
+}
+function expandPoly(t) {
+  let p = [t.c];
+  for (const { b, e } of t.bs.values()) for (let i = 0n; i < e.n; i++) p = pmul(p, b.p);
+  return p;
+}
+function argTex(a, o) {
+  if (a.bs.size === 1 && !a.ex && qeq(a.c, Q1)) {
+    const [{ b, e }] = a.bs.values();
+    if (b === XB || (b.k === 'poly' && b.key === XB.key && qeq(e, Q1))) return '{x}';
+  }
+  if (isPolyTerm(a)) {
+    const p = expandPoly(a);
+    if (polyTerms(p) === 1 && p.length >= 2 && qint(p[pdeg(p)])) return '{' + polyTex(p) + '}';
+    return '\\left(' + polyTex(p) + '\\right)';
+  }
+  return '\\left(' + texT(a, o) + '\\right)';
+}
+const FN_TEX = { sin: '\\sin', cos: '\\cos', ln: '\\ln', arctan: '\\arctan', arcsin: '\\arcsin', arccos: '\\arccos' };
+function baseTex(b, o) {        // → {tex, compound}
+  switch (b.k) {
+    case 'poly': return { tex: polyTex(b.p), compound: !(polyTerms(b.p) === 1 && b.p[pdeg(b.p)].n > 0n) };
+    case 'int': return { tex: b.n.toString(), compound: false };
+    case 'pi': return { tex: '\\pi', compound: false };
+    case 'fn':
+      if (b.f === 'abs') return { tex: '\\left|' + texT(b.a, o) + '\\right|', compound: false };
+      return { tex: FN_TEX[b.f] + argTex(b.a, o), compound: false, fn: true };
+    case 'sum': return { tex: sumTex(b.ts, o), compound: true };
+  }
+}
+function sumTex(ts, o) {
+  const order = ts.slice().sort((a, b) => {
+    const pa = a.c.n > 0n ? 0 : 1, pb = b.c.n > 0n ? 0 : 1;
+    if (pa !== pb) return pa - pb;
+    const ca = hasBases(a) ? 0 : 1, cb = hasBases(b) ? 0 : 1;
+    return ca - cb;
+  });
+  return order.map((t, i) => { const s = texT(t, o); return i === 0 ? s : (s[0] === '-' ? s : '+' + s); }).join('');
+}
+const exTex = e => qint(e) ? e.n.toString() : e.n + '/' + e.d;
+function powTex(b, ae, o) {     // factor with |exponent| ae (not grouped as radical)
+  const bt = baseTex(b, o);
+  if (qeq(ae, Q1)) return { tex: bt.tex, compound: bt.compound };
+  if (bt.fn && b.f !== 'ln' && qint(ae)) {
+    return { tex: FN_TEX[b.f] + '^{' + exTex(ae) + '}' + argTex(b.a, o), compound: false };
+  }
+  if (o.rad && !qint(ae) && ae.n === 1n) {
+    return { tex: (ae.d === 2n ? '\\sqrt{' : '\\sqrt[' + ae.d + ']{') + bt.tex + '}', compound: false };
+  }
+  const wrapped = (bt.compound || bt.fn) ? '\\left(' + bt.tex + '\\right)' : bt.tex;
+  return { tex: wrapped + '^{' + exTex(ae) + '}', compound: false };
+}
+function expTex(ex, o) {
+  // a^(g) when the exponent carries ln(a) for a constant a
+  for (const [k, { b, e }] of ex.bs) {
+    if (b.k === 'fn' && b.f === 'ln' && qeq(e, Q1)) {
+      const rest = new Map(ex.bs); rest.delete(k);
+      const r = normT(mkT(ex.c, rest, ex.ex));
+      let at;
+      if (isConstQ(b.a)) at = b.a.c.d === 1n ? qTex(b.a.c) : '\\left(' + qTex(b.a.c) + '\\right)';
+      else if (tkey(b.a) === tkey(X)) at = 'x';
+      else at = '\\left(' + texT(b.a, o) + '\\right)';
+      const et = expArgTex(r, o);
+      return { tex: et === '1' ? at : at + '^{' + et + '}', compound: false };
+    }
+  }
+  const s = expArgTex(ex, o);
+  return { tex: s === '1' ? 'e' : 'e^{' + s + '}', compound: false };
+}
+function expArgTex(t, o) {
+  if (isPolyTerm(t)) return polyTex(expandPoly(t));
+  return texT(t, o);
+}
+function joinFactors(parts) {
+  let s = '';
+  for (const p of parts) {
+    if (s && !(p[0] === '(' || p.startsWith('\\left(')) && !/\d$/.test(s) && !/^\d/.test(p)) s += '\\,';
+    else if (s && /\d$/.test(s) && /^\d/.test(p)) s += '\\cdot ';
+    s += p;
+  }
+  return s;
+}
+const DISPLAY_RANK = b => b.k === 'int' ? 0 : b.k === 'pi' ? 1 : b.k === 'poly' ? (b.key === XB.key ? 2 : 3) : b.k === 'sum' ? 4 : 5;
+function texT(t, o) {
+  o = o || { rad: true };
+  if (qz(t.c)) return '0';
+  const neg = t.c.n < 0n, an = babs(t.c.n), ad = t.c.d;
+  const items = [...t.bs.values()].sort((u, v) => {
+    const ru = DISPLAY_RANK(u.b), rv = DISPLAY_RANK(v.b);
+    if (ru !== rv) return ru - rv;
+    if (u.b.k === 'poly' && v.b.k === 'poly' && pdeg(u.b.p) !== pdeg(v.b.p)) return pdeg(u.b.p) - pdeg(v.b.p);
+    return u.b.key < v.b.key ? -1 : 1;
+  });
+  const sides = { num: [], den: [] }, rads = new Map();
+  for (const { b, e } of items) {
+    const side = qcmp(e, Q0) > 0 ? 'num' : 'den', ae = side === 'num' ? e : qneg(e);
+    if (o.rad && !qint(ae)) {
+      // radical form: b^(k + p/q) → b^k · q-th root of b^p, sharing one radical per index
+      const k = qfloor(ae), f = qsub(ae, Q(k));
+      if (k > 0n) sides[side].push(powTex(b, Q(k), o));
+      const key = side + f.d;
+      if (!rads.has(key)) rads.set(key, { side, n: f.d, list: [] });
+      rads.get(key).list.push({ bt: baseTex(b, o), p: f.n });
+      continue;
+    }
+    sides[side].push(powTex(b, ae, o));
+  }
+  if (t.ex) sides.num.push(expTex(t.ex, o));
+  for (const { side, n, list } of rads.values()) {
+    const one = list.length === 1;
+    const inner = list.map(({ bt, p }) => {
+      if (p === 1n) return (bt.compound && !one) ? '(' + bt.tex + ')' : bt.tex;
+      return (bt.compound || bt.fn ? '(' + bt.tex + ')' : bt.tex) + '^{' + p + '}';
+    }).join('');
+    sides[side].push({ tex: (n === 2n ? '\\sqrt{' : '\\sqrt[' + n + ']{') + inner + '}', compound: false });
+  }
+  const render = (list, coef, lone) => {
+    const crowded = list.length + (coef !== 1n ? 1 : 0) > 1;
+    const parts = list.map(x => (x.compound && (crowded || lone)) ? '(' + x.tex + ')' : x.tex);
+    if (coef !== 1n || !parts.length) parts.unshift(coef.toString());
+    return joinFactors(parts);
+  };
+  let s;
+  if (!sides.den.length && ad === 1n) s = render(sides.num, an, neg);
+  else s = '\\frac{' + render(sides.num, an, false) + '}{' + render(sides.den, ad, false) + '}';
+  return (neg ? '-' : '') + s;
+}
+
+function astTex(n, ctx) {
+  switch (n.t) {
+    case 'paren': return '\\left(' + astTex(n.a) + '\\right)';
+    case 'num': return n.src;
+    case 'x': return 'x';
+    case 'pi': return '\\pi';
+    case 'e': return 'e';
+    case 'add': return n.a.map((c, i) => {
+      if (c.t === 'neg') return '-' + astTex(c.a, 'addneg');
+      return (i ? '+' : '') + astTex(c);
+    }).join('');
+    case 'neg': {
+      const inner = unparen(n.a);
+      const s = astTex(n.a, 'neg');
+      return '-' + (inner.t === 'add' && n.a.t !== 'paren' ? '\\left(' + s + '\\right)' : s);
+    }
+    case 'mul': {
+      let s = '';
+      n.a.forEach((c, i) => {
+        let t = astTex(c);
+        if (c.t === 'add' || c.t === 'neg') t = '\\left(' + t + '\\right)';
+        if (i && (/\d$/.test(s) && /^\d/.test(t))) s += '\\cdot ';
+        s += t;
+      });
+      return s;
+    }
+    case 'div': {
+      const strip = m => m.t === 'paren' ? astTex(m.a) : astTex(m);
+      return '\\frac{' + strip(n.a) + '}{' + strip(n.b) + '}';
+    }
+    case 'pow': {
+      const b = n.a;
+      let bt = astTex(b);
+      if (b.t === 'fn' && !['sqrt', 'cbrt', 'abs', 'exp'].includes(b.f) && b.f !== 'log') {
+        const ex = n.b.t === 'paren' ? astTex(n.b.a) : astTex(n.b);
+        return fnName(b.f) + '^{' + ex + '}' + fnArg(b.a);
+      }
+      if (['add', 'mul', 'div', 'neg', 'pow'].includes(b.t)) bt = '\\left(' + bt + '\\right)';
+      const ex = n.b.t === 'paren' ? astTex(n.b.a) : astTex(n.b);
+      return bt + '^{' + ex + '}';
+    }
+    case 'fn': {
+      if (n.f === 'sqrt') return '\\sqrt{' + astTex(unparen(n.a)) + '}';
+      if (n.f === 'cbrt') return '\\sqrt[3]{' + astTex(unparen(n.a)) + '}';
+      if (n.f === 'abs') return '\\left|' + astTex(unparen(n.a)) + '\\right|';
+      if (n.f === 'exp') return 'e^{' + astTex(unparen(n.a)) + '}';
+      if (n.f === 'log' && n.base) return '\\log_{' + astTex(n.base) + '}' + fnArg(n.a);
+      return fnName(n.f) + fnArg(n.a);
+    }
+  }
+  return '?';
+}
+function fnName(f) { return { sin: '\\sin', cos: '\\cos', tan: '\\tan', sec: '\\sec', csc: '\\csc', cot: '\\cot', ln: '\\ln', log: '\\log', arcsin: '\\arcsin', arccos: '\\arccos', arctan: '\\arctan' }[f] || f; }
+function fnArg(a) {
+  const u = unparen(a);
+  if (u.t === 'x' || u.t === 'num' || u.t === 'pi') return '{' + astTex(u) + '}';
+  if (u.t === 'mul' && u.a.length === 2 && u.a[0].t === 'num' && (u.a[1].t === 'x' || u.a[1].t === 'pi')) return '{' + astTex(u) + '}';
+  return '\\left(' + astTex(u) + '\\right)';
+}
+
+// is the typed input already in single-fraction factored form?
+function isSFFF(ast) {
+  let ok = true, sawDiv = false;
+  const leaves = [];
+  (function walk(n, side) {
+    n = unparen(n);
+    if (n.t === 'neg') return walk(n.a, side);
+    if (n.t === 'mul') return n.a.forEach(c => walk(c, side));
+    if (n.t === 'div') {
+      if (side !== 'num' || sawDiv) { ok = false; return; }
+      sawDiv = true; walk(n.a, 'num'); walk(n.b, 'den'); return;
+    }
+    leaves.push(n);
+  })(ast, 'num');
+  if (!ok) return false;
+  const seen = new Set();
+  let nconst = 0;
+  for (const L of leaves) {
+    let base = L;
+    if (L.t === 'pow') { base = unparen(L.a); if (!isConstAST(L.b)) { if (base.t !== 'e') return false; continue; } }
+    if (base.t === 'num') { nconst++; continue; }
+    if (base.t === 'pow' || base.t === 'mul' || base.t === 'div' || base.t === 'neg') return false;
+    if (base.t === 'fn' && (base.f === 'sqrt' || base.f === 'cbrt')) {
+      if (!isSFFF(base.a) || unparen(base.a).t === 'div') return false;
+    }
+    if (base.t === 'add') {
+      const t = toT(base, []);
+      if (t.bs.size !== 1 || t.ex || babs(t.c.n) !== 1n || t.c.d !== 1n) return false;
+      const [{ e }] = t.bs.values();
+      if (!qeq(e, Q1)) return false;
+    }
+    if (base.t === 'x' || base.t === 'add' || base.t === 'fn') {
+      const k = tkey(toT(base, []));
+      if (seen.has(k)) return false;
+      seen.add(k);
+    }
+  }
+  return nconst <= 2;
+}
+function isConstAST(n) {
+  n = unparen(n);
+  if (n.t === 'num' || n.t === 'pi' || n.t === 'e') return true;
+  if (n.t === 'x') return false;
+  if (n.t === 'neg') return isConstAST(n.a);
+  if (n.t === 'add' || n.t === 'mul') return n.a.every(isConstAST);
+  if (n.t === 'div' || n.t === 'pow') return isConstAST(n.a) && isConstAST(n.b);
+  if (n.t === 'fn') return isConstAST(n.a);
+  return false;
+}
+function hasTrig(n) {
+  n = unparen(n);
+  if (n.t === 'fn') return ['sin', 'cos', 'tan', 'sec', 'csc', 'cot'].includes(n.f) || hasTrig(n.a);
+  if (n.a && Array.isArray(n.a)) return n.a.some(hasTrig);
+  return (n.a && hasTrig(n.a)) || (n.b && hasTrig(n.b)) || false;
+}
+
+// ---------------------------------------------------------------- analysis
+function constValue(src) {        // restriction endpoints: number or ±∞
+  const s = (src || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!s) return null;
+  if (/^[-−]?(inf|infinity|∞|oo)$/.test(s)) return { x: s[0] === '-' || s[0] === '−' ? -Infinity : Infinity };
+  if (/^\+?(inf|infinity|∞|oo)$/.test(s)) return { x: Infinity };
+  const ast = parse(src);
+  if (!isConstAST(ast)) throw new Error('Domain endpoints must be numbers, like -2, pi/2 or sqrt(3).');
+  const t = toT(ast, []);
+  const x = evalT(t, 0);
+  if (!Number.isFinite(x)) throw new Error('That domain endpoint is not a real number.');
+  const r = recognize(x);
+  return { x, tex: r.approx ? astTex(ast) : r.tex };
+}
+
+function analyze(src, restriction, opts) {
+  opts = opts || {};
+  const ast = parse(src);
+  const conds = [];
+  const F = toT(ast, conds);
+  const D1 = dT(F);
+  const D2 = dT(D1);
+  let trig = hasTrig(ast);
+  if (trig && opts.fOnly && !restriction) {
+    // only f is charted: if f and its domain break at a few central points (e.g. x^2(2 - cos x)),
+    // its sign does not repeat, so chart it on an ordinary window instead of one period
+    const wide = { L: -60, R: 60 };
+    const fp = termPts(F, wide);
+    const brk = fp.zeros.concat(fp.poles, conds.flatMap(c => { const tp = termPts(c.t, wide); return tp.zeros.concat(tp.poles, tp.other); }));
+    if (brk.length <= 12 && brk.every(p => Math.abs(p.x) < 20)) trig = false;
+  }
+
+  // restriction
+  let R = { a: -Infinity, b: Infinity, aClosed: false, bClosed: false };
+  if (restriction) {
+    const a = constValue(restriction.a), b = constValue(restriction.b);
+    if (a) { R.a = a.x; R.aTex = a.tex; R.aClosed = restriction.aClosed && Number.isFinite(a.x); }
+    if (b) { R.b = b.x; R.bTex = b.tex; R.bClosed = restriction.bClosed && Number.isFinite(b.x); }
+    if (R.a >= R.b) throw new Error('The left endpoint of the domain must be less than the right endpoint.');
+  }
+
+  // window
+  const acc = { m: 0 };
+  [F, D1, D2].concat(conds.map(c => c.t)).forEach(t => collectRootMagnitude(t, acc));
+  let W = Math.max(12, 2 * acc.m + 3);
+  if (Number.isFinite(R.a)) W = Math.max(W, 2 * Math.abs(R.a) + 3);
+  if (Number.isFinite(R.b)) W = Math.max(W, 2 * Math.abs(R.b) + 3);
+  let clipL = false, clipR = false;
+  const win = { L: -W, R: W };
+  if (trig) {
+    win.L = -2 * Math.PI; win.R = 2 * Math.PI;
+    if (Number.isFinite(R.a) && !Number.isFinite(R.b)) { win.L = R.a; win.R = R.a + 4 * Math.PI; }
+    if (!Number.isFinite(R.a) && Number.isFinite(R.b)) { win.R = R.b; win.L = R.b - 4 * Math.PI; }
+  }
+  if (Number.isFinite(R.a)) win.L = R.a; else if (trig) clipL = true;
+  if (Number.isFinite(R.b)) win.R = R.b; else if (trig) clipR = true;
+  if (win.L >= win.R) win.R = win.L + 4 * Math.PI;
+
+  // domain
+  const domPts = [];
+  for (const c of conds) { const tp = termPts(c.t, win); domPts.push(...tp.zeros, ...tp.poles, ...tp.other); }
+  if (Number.isFinite(R.a)) domPts.push({ x: R.a, tex: R.aTex, rank: 4 });
+  if (Number.isFinite(R.b)) domPts.push({ x: R.b, tex: R.bTex, rank: 4 });
+  if (clipL) domPts.push({ x: win.L, tex: recognize(win.L).tex, rank: 5, clip: true });
+  if (clipR) domPts.push({ x: win.R, tex: recognize(win.R).tex, rank: 5, clip: true });
+  const tolEq = (x, y) => Math.abs(x - y) < 1e-9 * Math.max(1, Math.abs(x));
+  function inDom(x) {
+    if (x < R.a && !tolEq(x, R.a)) return false;
+    if (x > R.b && !tolEq(x, R.b)) return false;
+    if (Number.isFinite(R.a) && tolEq(x, R.a) && !R.aClosed) return false;
+    if (Number.isFinite(R.b) && tolEq(x, R.b) && !R.bClosed) return false;
+    for (const c of conds) {
+      if (poleAt(c.t, x)) return false;
+      const z = zeroAt(c.t, x);
+      const v = z ? 0 : evalT(c.t, x);
+      if (Number.isNaN(v)) return false;
+      if (c.k === 'ne0' && (z || v === 0)) return false;
+      if (c.k === 'ge0' && !(z || v >= 0)) return false;
+      if (c.k === 'gt0' && (z || !(v > 0))) return false;
+    }
+    return true;
+  }
+
+  const ctx = { win, inDom, domPts, clipL, clipR, dec: !!opts.dec };
+  const fx = chart(F, ctx, []);
+  const fTermPoles = p => termPts(p, win).poles.filter(q => inDom(q.x));
+  let d1 = null, d2 = null, d1err = null, d2err = null;
+  if (!opts.fOnly) {
+    try { d1 = chart(D1, ctx, fTermPoles(F)); } catch (e) { d1err = e.message; }
+    try { d2 = chart(D2, ctx, fTermPoles(F).concat(fTermPoles(D1))); } catch (e) { d2err = e.message; }
+  }
+
+  const o = { rad: opts.rad !== false };
+  // f at each point a derivative chart marks (critical points, endpoints, breaks), left to right
+  const fValues = c => !c ? [] : c.nodes.filter(nd => nd.tex && nd.kind !== 'arrowL' && nd.kind !== 'arrowR').map(nd => {
+    let val = '\\text{dne}';
+    if (inDom(nd.x) && !poleAt(F, nd.x)) {
+      const v = evalT(F, nd.x);
+      if (Number.isFinite(v)) {
+        if (Math.abs(v) < 1e-12) val = '0';
+        else val = opts.dec ? dec4(v) : recognizeValue(v);
+      }
+    }
+    return { xTex: nd.tex, valTex: val };
+  });
+  return {
+    inputTex: astTex(ast),
+    alreadyFactored: (() => { try { return isSFFF(ast); } catch (e) { return false; } })(),
+    domainTex: fx.domainTex,
+    note: (clipL || clipR) ? 'This function is periodic, so the charts show one window of it. Restrict the domain to look at a different interval.' : null,
+    restricted: Number.isFinite(R.a) || Number.isFinite(R.b),
+    graph: {
+      f: x => (inDom(x) ? evalT(F, x) : NaN),
+      raw: x => evalT(F, x),
+      a: R.a, b: R.b,
+      win: { L: win.L, R: win.R, clipped: clipL || clipR },
+      nodes: fx.nodes,
+      // x where f' or f'' is 0 or does not exist (from the two derivative charts)
+      importantX: [d1, d2].flatMap(c => c ? c.nodes.filter(nd => Number.isFinite(nd.x) && nd.kind !== 'plain').map(nd => nd.x) : []),
+      keyX: [fx, d1, d2].flatMap(c => c ? c.nodes.filter(nd => Number.isFinite(nd.x)).map(nd => nd.x) : []),
+    },
+    f: { tex: texT(F, o), chart: fx, term: F },
+    d1: { tex: texT(D1, o), chart: d1, err: d1err, term: D1, fvals: fValues(d1) },
+    d2: { tex: texT(D2, o), chart: d2, err: d2err, term: D2, fvals: fValues(d2) },
+  };
+}
+
+function chart(g, ctx, U) {
+  const { win, inDom } = ctx;
+  const tp = termPts(g, win);
+  const zeroPts = tp.zeros;
+  let pts = mergePts(ctx.domPts.concat(tp.zeros, tp.poles, tp.other, U)).filter(p => inWin(p, win));
+  if (ctx.dec) pts = pts.map(p => ({ ...p, tex: dec4(p.x), approx: false }));
+  const near = (a, b) => Math.abs(a - b) < 1e-8 * Math.max(1, Math.abs(a));
+  const isU = x => U.some(p => near(p.x, x));
+  const isZeroTag = x => zeroPts.some(p => near(p.x, x));
+  const n = pts.length;
+  const ints = [];
+  for (let i = 0; i <= n; i++) {
+    const a = i === 0 ? win.L : pts[i - 1].x, b = i === n ? win.R : pts[i].x;
+    if (b - a < 1e-12) { ints.push({ inD: false }); continue; }
+    let x = (a + b) / 2;
+    if (n === 0) x = 0.1234;
+    const inD = inDom(x);
+    ints.push({ inD, sign: inD ? signT(g, x) : null });
+  }
+  const P = pts.map(p => {
+    const inD = inDom(p.x);
+    const undef = inD && (isU(p.x) || poleAt(g, p.x));
+    const zero = inD && !undef && (isZeroTag(p.x) || zeroAt(g, p.x));
+    return { pt: p, inD, undef, zero };
+  });
+  // A periodic window edge behaves like an endless end of the line (drawn dashed).
+  const clipFirst = n > 0 && P[0].pt.clip, clipLast = n > 0 && P[n - 1].pt.clip;
+  const startInD = clipFirst ? ints[1].inD : ints[0].inD;
+  const endInD = clipLast ? ints[n - 1].inD : ints[n].inD;
+  const lo = clipFirst ? 1 : 0, hi = clipLast ? n - 1 : n;     // real points are P[lo .. hi-1]
+  const nodes = [];
+  const sgn = s => s > 0 ? '+' : s < 0 ? '-' : s === 0 ? '0' : '?';
+  if (startInD) nodes.push({ kind: 'arrowL', right: sgn(ints[lo].sign), dashed: clipFirst, tex: clipFirst ? P[0].pt.tex : null });
+  for (let i = lo; i < hi; i++) {
+    const p = P[i], L = ints[i], Rr = ints[i + 1];
+    const lab = { tex: p.pt.tex, approx: !!p.pt.approx, x: p.pt.x };
+    if (L.inD && Rr.inD) {
+      if (!p.inD || p.undef) nodes.push({ kind: 'undef', ...lab, right: sgn(Rr.sign) });
+      else if (p.zero) nodes.push({ kind: 'zero', ...lab, right: sgn(Rr.sign) });
+      else if (L.sign !== Rr.sign) nodes.push({ kind: 'plain', ...lab, right: sgn(Rr.sign) });
+    } else if (L.inD && !Rr.inD) {
+      nodes.push({ kind: p.inD && !p.undef ? 'closeR' : 'openR', zero: p.zero, ...lab, right: null });
+    } else if (!L.inD && Rr.inD) {
+      nodes.push({ kind: p.inD && !p.undef ? 'closeL' : 'openL', zero: p.zero, ...lab, right: sgn(Rr.sign) });
+    } else if (p.inD) {
+      nodes.push({ kind: 'isolated', zero: p.zero, ...lab, right: null });
+    }
+  }
+  if (endInD) nodes.push({ kind: 'arrowR', dashed: clipLast, tex: clipLast ? P[n - 1].pt.tex : null });
+
+  // domain in interval notation, read off the same pieces
+  const comps = [];
+  let cur = null;
+  if (startInD) cur = { a: '-\\infty', ao: true };
+  for (let i = lo; i < hi; i++) {
+    const p = P[i], L = ints[i], Rr = ints[i + 1];
+    if (cur && !(p.inD && Rr.inD)) { comps.push({ ...cur, b: p.pt.tex, bo: !p.inD }); cur = null; }
+    if (!cur && Rr.inD) cur = { a: p.pt.tex, ao: !p.inD };
+    if (!L.inD && !Rr.inD && p.inD) comps.push({ a: p.pt.tex, single: true });
+  }
+  if (cur) comps.push({ ...cur, b: '\\infty', bo: true });
+  const ivTex = c => c.single ? '\\{' + c.a + '\\}' : (c.ao ? '(' : '[') + c.a + ',\\,' + c.b + (c.bo ? ')' : ']');
+  const domainTex = comps.length ? comps.map(ivTex).join('\\cup ') : '\\varnothing';
+
+  // where the function is positive / negative
+  const summary = { pos: [], neg: [] };
+  for (let j = 0; j < nodes.length; j++) {
+    const nd = nodes[j], s = nd.right, nx = nodes[j + 1];
+    if ((s !== '+' && s !== '-') || !nx) continue;
+    const left = nd.kind === 'arrowL' ? (nd.dashed ? '(' + nd.tex : '(-\\infty') : ((nd.kind === 'closeL' && !nd.zero) ? '[' + nd.tex : '(' + nd.tex);
+    const right = nx.kind === 'arrowR' ? (nx.dashed ? nx.tex + ')' : '\\infty)') : ((nx.kind === 'closeR' && !nx.zero) ? nx.tex + ']' : nx.tex + ')');
+    (s === '+' ? summary.pos : summary.neg).push(left + ',\\,' + right);
+  }
+  return { nodes, domainTex, summary: { pos: summary.pos.join('\\cup '), neg: summary.neg.join('\\cup ') }, hasApprox: nodes.some(nd => nd.approx) };
+}
+
+global.SC = { parse, analyze, astTex, texT, toT, dT, _internal: { Q, factorPoly, polyRealRoots, recognize, evalT } };
+})(window);
+</script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const h = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+
+  // ---------- math rendering (MathJax SVG, with a plain-text fallback until it loads)
+  let mjReady = false;
+  const pending = new Set();
+  function math(el, tex, display) {
+    el.dataset.tex = tex;
+    el.dataset.display = display ? '1' : '';
+    if (!mjReady) { el.textContent = tex; el.classList.add('tex-pending'); pending.add(el); return; }
+    try {
+      el.replaceChildren(MathJax.tex2svg(tex, { display: !!display }));
+      el.classList.remove('tex-pending');
+    } catch (e) { el.textContent = tex; }
+  }
+  window.__mjDone = function () {
+    mjReady = true;
+    // typeset whatever was drawn before MathJax arrived (the practice problems); run() redraws the rest
+    for (const el of pending) if (el.isConnected && !el.closest('#results')) math(el, el.dataset.tex, el.dataset.display);
+    pending.clear();
+    run();
+  };
+
+  // ---------- chart glyphs
+  const G = {
+    closeL: '<path d="M6 -12H0V12H6"/>',
+    closeR: '<path d="M-6 -12H0V12H-6"/>',
+    openL: '<path d="M6 -13Q-3 0 6 13"/>',
+    openR: '<path d="M-6 -13Q3 0 -6 13"/>',
+    undef: '<path d="M-11 -13Q-2 0 -11 13"/><path d="M11 -13Q2 0 11 13"/>',
+    zero: '<line x1="0" y1="-11" x2="0" y2="11"/>',
+    arrowL: '<path class="fill" d="M-15 0L-2 -6.5L-2 6.5Z"/>',
+    arrowR: '<path class="fill" d="M15 0L2 -6.5L2 6.5Z"/>',
+    isolated: '<path class="fill" d="M-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/>',
+    plain: '',
+  };
+  const glyphSvg = kind => `<svg class="glyph" width="19" height="20" viewBox="-17 -18 34 36" aria-hidden="true">${G[kind]}</svg>`;
+  const INSET = { arrowL: -2, arrowR: -2, undef: 4, openL: 1, openR: 1 };
+  const PAD = 20;
+  const at = (f, off) => `calc(${PAD}px + (100% - ${2 * PAD}px) * ${f} + ${off || 0}px)`;
+
+  function plain(tex) {
+    return tex.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)').replace(/\\sqrt\{([^{}]*)\}/g, '√($1)')
+      .replace(/\\infty/g, '∞').replace(/\\pi/g, 'π').replace(/\\cup/g, ' ∪ ').replace(/\\,/g, ' ').replace(/[{}\\]/g, '');
+  }
+
+  // Shared columns so the same x-value sits at the same spot on every chart shown.
+  const sameX = (a, b) => Math.abs(a - b) < 1e-8 * Math.max(1, Math.abs(a));
+  function sharedLayout(charts) {
+    const xs = [];
+    let hasL = false, hasR = false;
+    for (const c of charts) for (const nd of c.nodes) {
+      if (nd.kind === 'arrowL') hasL = true;
+      else if (nd.kind === 'arrowR') hasR = true;
+      else if (!xs.some(x => sameX(x, nd.x))) xs.push(nd.x);
+    }
+    xs.sort((a, b) => a - b);
+    const cols = xs.length + (hasL ? 1 : 0) + (hasR ? 1 : 0);
+    const col = nd => nd.kind === 'arrowL' ? 0 : nd.kind === 'arrowR' ? cols - 1 : xs.findIndex(x => sameX(x, nd.x)) + (hasL ? 1 : 0);
+    return { cols, frac: nd => cols <= 1 ? 0.5 : col(nd) / (cols - 1) };
+  }
+
+  function chartEl(chart, labelTex, nameText, layout) {
+    const wrap = h('div', 'chart');
+    const lab = h('div', 'chart-label');
+    math(lab, labelTex);
+    const sc = h('div', 'chart-scroll');
+    const tr = h('div', 'track');
+    sc.append(tr);
+    wrap.append(lab, sc);
+    const nodes = chart.nodes, m = nodes.length;
+    const pos = chart.summary.pos ? plain(chart.summary.pos) : 'nowhere';
+    const neg = chart.summary.neg ? plain(chart.summary.neg) : 'nowhere';
+    wrap.setAttribute('role', 'img');
+    wrap.setAttribute('aria-label', `Sign chart for ${nameText}: positive on ${pos}; negative on ${neg}.`);
+    if (!m) { tr.textContent = 'The domain is empty.'; return wrap; }
+    layout = layout || sharedLayout([chart]);
+    const tw = Math.max(300, layout.cols * 52) + 'px';     // desktop width; grows only with many points
+    tr.style.minWidth = tw;
+    tr.style.setProperty('--tw', tw);
+    const fx = j => layout.frac(nodes[j]);
+    nodes.forEach((nd, j) => {
+      const nx = nodes[j + 1];
+      if (nd.right && nx) {
+        const a = fx(j), b = fx(j + 1), il = INSET[nd.kind] || 0, ir = INSET[nx.kind] || 0;
+        const ln = h('div', 'ln' + (nd.dashed || nx.dashed ? ' dashed' : ''));
+        ln.style.left = at(a, il);
+        ln.style.width = `calc((100% - ${2 * PAD}px) * ${b - a} - ${il + ir}px)`;
+        const s = h('div', 'sign ' + (nd.right === '+' ? 'p' : nd.right === '-' ? 'n' : 'z'));
+        s.textContent = nd.right === '-' ? '−' : nd.right === '0' ? '0' : nd.right;
+        s.style.left = at((a + b) / 2);
+        tr.append(ln, s);
+      }
+    });
+    nodes.forEach((nd, j) => {
+      const holder = h('div');
+      holder.innerHTML = glyphSvg(nd.kind);
+      const g = holder.firstChild;
+      g.style.left = at(fx(j));
+      if (nd.dashed) g.classList.add('dim');
+      tr.append(g);
+      if (nd.tex && nd.kind !== 'arrowL' && nd.kind !== 'arrowR') {
+        const xl = h('div', 'xl' + (nd.approx ? ' approx' : ''));
+        xl.style.left = at(fx(j));
+        if (nd.approx) xl.title = 'x ≈ ' + nd.x.toPrecision(10);
+        math(xl, nd.tex);
+        tr.append(xl);
+      }
+    });
+    return wrap;
+  }
+
+  const CARDS = {
+    f: { name: 'f(x)', label: 'f(x)', title: 'Function' },
+    d1: { name: "f prime of x", label: "f'(x)", title: 'First derivative' },
+    d2: { name: "f double prime of x", label: "f''(x)", title: 'Second derivative' },
+  };
+
+  // ---------- graph of f
+  function niceStep(span, target) {
+    const raw = span / target, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+    return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
+  }
+  const fmtTick = v => { const s = (Math.abs(v) < 1e-10 ? 0 : v).toFixed(4).replace(/\.?0+$/, ''); return s.replace('-', '−'); };
+  const quant = (s, q) => s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))];
+
+  // x-window: the restricted domain, or the natural window around the points the charts mark
+  function graphXWindow(g) {
+    if (Number.isFinite(g.a) && Number.isFinite(g.b)) return [g.a, g.b];
+    if (g.win.clipped) return [g.win.L, g.win.R];
+    const ks = g.keyX.filter(Number.isFinite);
+    let a = ks.length ? Math.min(...ks) : -2, b = ks.length ? Math.max(...ks) : 2;
+    if (b - a < 4) { const c = (a + b) / 2; a = c - 2; b = c + 2; }
+    const pad = 0.25 * (b - a);
+    const first = g.nodes[0], last = g.nodes[g.nodes.length - 1];
+    a = first && /^(closeL|openL)$/.test(first.kind) ? first.x - 0.03 * (b - a) : a - pad;
+    b = last && /^(closeR|openR)$/.test(last.kind) ? last.x + 0.03 * (b - a) : b + pad;
+    if (Number.isFinite(g.a)) a = g.a;
+    if (Number.isFinite(g.b)) b = g.b;
+    return [a, b];
+  }
+
+  function drawGraph(g, show) {
+    const [lo, hi] = graphXWindow(g);
+    const N = 900, xs = [], ys = [];
+    for (let i = 0; i <= N; i++) { const x = lo + (hi - lo) * i / N; xs.push(x); ys.push(g.f(x)); }
+    const fin = ys.filter(Number.isFinite).sort((p, q) => p - q);
+    if (!fin.length) return null;
+    // y-window: built around f at the key points, so extrema and inflection points are in view
+    // (holes count too: use the limit of f there)
+    const keyY = g.keyX.filter(x => x >= lo - 1e-9 && x <= hi + 1e-9).map(x => {
+      const v = g.f(x);
+      if (Number.isFinite(v)) return v;
+      const e = 1e-6 * (hi - lo), l = g.raw(x - e), r = g.raw(x + e);
+      return Number.isFinite(l) && Number.isFinite(r) && Math.abs(l - r) < 1e-4 * (1 + Math.abs(l)) ? (l + r) / 2 : NaN;
+    }).filter(Number.isFinite);
+    const cLo = keyY.length ? Math.min(...keyY) : quant(fin, 0.5), cHi = keyY.length ? Math.max(...keyY) : quant(fin, 0.5);
+    const R = Math.max(cHi - cLo, 0.6 * (quant(fin, 0.9) - quant(fin, 0.1)), 1e-6);
+    let yLo = Math.min(cLo, Math.max(cLo - 0.5 * R, fin[0])), yHi = Math.max(cHi, Math.min(cHi + 0.5 * R, fin[fin.length - 1]));
+    if (0 < yLo && 0 > yLo - R) yLo = 0;
+    if (0 > yHi && 0 < yHi + R) yHi = 0;
+    if (yHi - yLo < 1e-9) { yLo -= 1; yHi += 1; }
+    const yp = 0.08 * (yHi - yLo); yLo -= yp; yHi += yp;
+
+    const W = Math.max(240, show.w || 600), H = Math.max(140, show.h || 300), ml = 40, mr = 10, mt = 10, mb = 22;
+    const X = x => ml + (x - lo) / (hi - lo) * (W - ml - mr);
+    const Y = y => mt + (yHi - y) / (yHi - yLo) * (H - mt - mb);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph of f(x) for x from ${fmtTick(lo)} to ${fmtTick(hi)}"><defs><clipPath id="gclip"><rect x="${ml}" y="${mt}" width="${W - ml - mr}" height="${H - mt - mb}"/></clipPath></defs>`;
+    const sx = niceStep(hi - lo, Math.max(4, W / 80)), sy = niceStep(yHi - yLo, Math.max(3, H / 50));
+    for (let v = Math.ceil(lo / sx) * sx; v <= hi + 1e-9; v += sx) {
+      s += `<line class="gl" x1="${X(v)}" y1="${mt}" x2="${X(v)}" y2="${H - mb}"/><text class="tk" x="${X(v)}" y="${H - 6}" text-anchor="middle">${fmtTick(v)}</text>`;
+    }
+    for (let v = Math.ceil(yLo / sy) * sy; v <= yHi + 1e-9; v += sy) {
+      s += `<line class="gl" x1="${ml}" y1="${Y(v)}" x2="${W - mr}" y2="${Y(v)}"/><text class="tk" x="${ml - 5}" y="${Y(v) + 4}" text-anchor="end">${fmtTick(v)}</text>`;
+    }
+    if (lo <= 0 && hi >= 0) s += `<line class="ax" x1="${X(0)}" y1="${mt}" x2="${X(0)}" y2="${H - mb}"/>`;
+    if (yLo <= 0 && yHi >= 0) s += `<line class="ax" x1="${ml}" y1="${Y(0)}" x2="${W - mr}" y2="${Y(0)}"/>`;
+
+    // breaks in f: holes get an open circle, vertical asymptotes a dashed line
+    const breaks = [], marks = [];
+    const hstep = 1e-6 * (hi - lo);
+    for (const nd of g.nodes) {
+      if (!Number.isFinite(nd.x) || nd.x < lo - 1e-9 || nd.x > hi + 1e-9) continue;
+      const L = g.raw(nd.x - hstep), Rv = g.raw(nd.x + hstep), big = 50 * (yHi - yLo);
+      const near = v => Number.isFinite(v) && Math.abs(v) < big;
+      if (nd.kind === 'undef') {
+        breaks.push(nd.x);
+        if (near(L) && near(Rv) && Math.abs(L - Rv) < 1e-3 * (yHi - yLo)) marks.push(`<circle class="hole" cx="${X(nd.x)}" cy="${Y((L + Rv) / 2)}" r="4"/>`);
+        else marks.push(`<line class="asym" x1="${X(nd.x)}" y1="${mt}" x2="${X(nd.x)}" y2="${H - mb}"/>`);
+      } else if (nd.kind === 'closeL' || nd.kind === 'closeR') {
+        const v = g.f(nd.x);
+        if (Number.isFinite(v)) marks.push(`<circle class="dot" cx="${X(nd.x)}" cy="${Y(v)}" r="3.5"/>`);
+      } else if (nd.kind === 'openL' || nd.kind === 'openR') {
+        const v = g.raw(nd.x + (nd.kind === 'openL' ? hstep : -hstep));
+        if (near(v)) marks.push(`<circle class="hole" cx="${X(nd.x)}" cy="${Y(v)}" r="4"/>`);
+        else marks.push(`<line class="asym" x1="${X(nd.x)}" y1="${mt}" x2="${X(nd.x)}" y2="${H - mb}"/>`);
+      }
+    }
+    // the curve, split at gaps in the domain, at breaks, and across jumps
+    const span = yHi - yLo, clampY = y => Math.max(yLo - 3 * span, Math.min(yHi + 3 * span, y));
+    let d = '', pen = false;
+    for (let i = 0; i <= N; i++) {
+      const y = ys[i];
+      if (!Number.isFinite(y)) { pen = false; continue; }
+      if (pen && (breaks.some(b => b > xs[i - 1] && b <= xs[i]) || Math.abs(y - ys[i - 1]) > 2 * span && Math.sign(y) !== Math.sign(ys[i - 1]))) pen = false;
+      d += (pen ? 'L' : 'M') + X(xs[i]).toFixed(1) + ' ' + Y(clampY(y)).toFixed(1);
+      pen = true;
+    }
+    // important points: where f' or f'' is 0 or dne and f itself is defined
+    let pts = '';
+    if (show.points) {
+      const seen = [];
+      for (const x of g.importantX) {
+        if (x < lo - 1e-9 || x > hi + 1e-9 || seen.some(u => Math.abs(u - x) < 1e-9 * Math.max(1, Math.abs(x)))) continue;
+        seen.push(x);
+        const y = g.f(x);
+        if (!Number.isFinite(y)) continue;
+        pts += `<circle class="ip-ring" cx="${X(x)}" cy="${Y(y)}" r="10"/><circle class="ip" cx="${X(x)}" cy="${Y(y)}" r="6"/>`;
+      }
+    }
+    s += `<g clip-path="url(#gclip)">${show.curve ? `<path class="cv" d="${d}"/>` : ''}${show.curve ? marks.join('') : marks.filter(m => !m.includes('class="dot"')).join('')}${pts}</g></svg>`;
+    const r2 = v => fmtTick(Math.round(v * 100) / 100);
+    return { svg: s, cap: `Window: x from ${r2(lo)} to ${r2(hi)}, y from ${r2(yLo)} to ${r2(yHi)}` };
+  }
+
+  function renderGraph(res) {
+    const show = { curve: $('show-graph').checked, points: $('show-points').checked };
+    const on = show.curve || show.points;
+    $('graph').hidden = !on; $('graph-cap').hidden = !on;
+    if (!on || !res) return;
+    // draw at the box's real pixel size so text stays crisp at any size
+    show.w = $('graph').clientWidth - 12;
+    show.h = $('graph').clientHeight - 12;
+    lastSize = show.w + 'x' + show.h;
+    const out = drawGraph(res.graph, show);
+    if (!out) { $('graph').textContent = 'f(x) is not defined anywhere in this window.'; $('graph-cap').hidden = true; return; }
+    $('graph').innerHTML = out.svg;
+    $('graph-cap').textContent = out.cap + '. Drag the bottom-right corner to make the graph taller or shorter.';
+  }
+
+  function cardEl(key, data, res, withChart, layout) {
+    const C = CARDS[key];
+    const card = h('article', 'sheet card' + ((key === 'd1' || key === 'd2') && state.only[key] ? ' chart-only' : ''));
+    const head = h('header', 'card-head');
+    const t = h('h2'); t.textContent = C.title;
+    head.append(t);
+    if (key === 'd1' || key === 'd2') {
+      const lab = h('label', 'check only');
+      const cb = h('input');
+      cb.type = 'checkbox';
+      cb.checked = state.only[key];
+      cb.addEventListener('change', () => { state.only[key] = cb.checked; card.classList.toggle('chart-only', cb.checked); });
+      lab.append(cb, document.createTextNode(' Chart only'));
+      head.append(lab);
+    }
+    if (key === 'f') {
+      const st = h('span', 'status' + (res.alreadyFactored ? ' done' : ''));
+      st.textContent = res.alreadyFactored ? 'already in SFFF' : 'rewritten in SFFF';
+      head.append(st);
+      // hide the factored form to save space; the title and this box stay so it can come back
+      const lab = h('label', 'check only');
+      const cb = h('input');
+      cb.type = 'checkbox';
+      cb.checked = state.hideF;
+      cb.addEventListener('change', () => { state.hideF = cb.checked; card.classList.toggle('eq-hidden', cb.checked); });
+      lab.append(cb, document.createTextNode(' Hide'));
+      head.append(lab);
+      if (state.hideF) card.classList.add('eq-hidden');
+    }
+    card.append(head);
+    const eq = h('div', 'eq');
+    math(eq, C.label + ' = ' + data.tex, true);
+    card.append(eq);
+    if (data.fvals && data.fvals.length) {
+      const vals = h('div', 'vals');
+      vals.setAttribute('aria-label', 'Values of f at the marked points');
+      for (const { xTex, valTex } of data.fvals) {
+        const v = h('span', 'val');
+        math(v, 'f\\left(' + xTex + '\\right) = ' + valTex);
+        vals.append(v);
+      }
+      card.append(vals);
+    }
+    if (!withChart) return card;
+    if (data.err || !data.chart) {
+      const e = h('p', 'card-err');
+      e.textContent = 'Could not build this sign chart: ' + (data.err || 'unknown problem');
+      card.append(e);
+      return card;
+    }
+    card.append(chartEl(data.chart, C.label, C.name, layout));
+    return card;
+  }
+
+  // ---------- state + controls
+  const state = { restrict: false, roots: 'rad', f: false, d1: true, d2: true, only: { d1: false, d2: false }, hideF: false };
+  let lastRes = null;
+  function press(btn, on) { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+
+  function run() {
+    const src = $('fx').value;
+    const restriction = state.restrict ? {
+      a: $('aVal').value, b: $('bVal').value,
+      aClosed: $('aType').value === '[', bClosed: $('bType').value === ']',
+    } : null;
+    let res;
+    try {
+      res = SC.analyze(src, restriction, { rad: state.roots !== 'exp', dec: state.roots === 'dec' });
+    } catch (e) {
+      $('err').textContent = e.message || String(e);
+      $('err').hidden = false;
+      $('results').classList.add('stale');
+      try { math($('preview'), SC.astTex(SC.parse(src))); } catch (_) { $('preview').textContent = '—'; }
+      return;
+    }
+    $('err').hidden = true;
+    $('results').classList.remove('stale');
+    math($('preview'), 'f(x) = ' + res.inputTex);
+    $('dom-label').textContent = state.restrict ? 'Domain used:' : 'Natural domain:';
+    math($('domain'), res.domainTex);
+    $('win-note').hidden = !res.note;
+    $('win-note').textContent = res.note || '';
+    const out = $('results');
+    out.replaceChildren();
+    const shown = ['f', 'd1', 'd2'].filter(k => state[k] && res[k].chart);
+    const layout = sharedLayout(shown.map(k => res[k].chart));
+    out.append(cardEl('f', res.f, res, state.f, layout));
+    if (state.d1) out.append(cardEl('d1', res.d1, res, true, layout));
+    if (state.d2) out.append(cardEl('d2', res.d2, res, true, layout));
+    lastRes = res;
+    renderGraph(res);
+  }
+  $('show-graph').addEventListener('change', () => renderGraph(lastRes));
+  $('show-points').addEventListener('change', () => renderGraph(lastRes));
+  // redraw when the box is dragged taller/shorter or the window width changes
+  let lastSize = '', sizeFrame = 0;
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      cancelAnimationFrame(sizeFrame);
+      sizeFrame = requestAnimationFrame(() => {
+        const g = $('graph');
+        if (g.hidden) return;
+        if ((g.clientWidth - 12) + 'x' + (g.clientHeight - 12) !== lastSize) renderGraph(lastRes);
+      });
+    }).observe($('graph'));
+  }
+
+  let timer = null;
+  const soon = () => { clearTimeout(timer); timer = setTimeout(run, 220); };
+  $('fx').addEventListener('input', soon);
+  $('fx').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); run(); } });
+  ['aVal', 'bVal'].forEach(id => $(id).addEventListener('input', soon));
+  ['aType', 'bType'].forEach(id => $(id).addEventListener('change', run));
+
+  function setRestrict(on) {
+    state.restrict = on;
+    press($('dom-nat'), !on); press($('dom-res'), on);
+    $('restrict').hidden = !on;
+  }
+  $('dom-nat').addEventListener('click', () => { setRestrict(false); run(); });
+  $('dom-res').addEventListener('click', () => { setRestrict(true); run(); });
+  for (const m of ['rad', 'exp', 'dec']) {
+    $('r-' + m).addEventListener('click', () => {
+      state.roots = m;
+      for (const k of ['rad', 'exp', 'dec']) press($('r-' + k), k === m);
+      run();
+    });
+  }
+  for (const k of ['f', 'd1', 'd2']) {
+    $('t-' + k).addEventListener('click', () => { state[k] = !state[k]; press($('t-' + k), state[k]); run(); });
+  }
+
+  const LEGEND = [
+    ['arrowL', 'continues forever (to ±∞)'],
+    ['closeL', 'closed endpoint, included'],
+    ['openL', 'open endpoint, not included'],
+    ['zero', 'the function equals 0 here'],
+    ['undef', 'the function is undefined here'],
+  ];
+  for (const [kind, text] of LEGEND) {
+    const li = h('li');
+    li.innerHTML = `<svg width="24" height="15" viewBox="-24 -15 48 30" aria-hidden="true"><line x1="${kind === 'arrowL' ? -8 : kind === 'closeL' || kind === 'openL' ? 1 : -22}" y1="0" x2="22" y2="0"/>${G[kind]}</svg><span></span>`;
+    if (kind === 'undef') li.querySelector('line').outerHTML = '<line x1="-24" y1="0" x2="-7" y2="0"/><line x1="7" y1="0" x2="24" y2="0"/>';
+    li.querySelector('span').textContent = text;
+    $('legend').append(li);
+  }
+
+  // ---------- practice problems (from the Positive/Negative Function Graphs worksheet)
+  const PROBLEMS = [
+    ['x(x+3)(x-1)(x-4)', 'x(x+3)(x-1)(x-4)'],
+    ['x^2(x+3)^3(x-4)^5', 'x^2(x+3)^3(x-4)^5'],
+    ['(x^2-25)/sqrt(x+2)', '\\dfrac{x^2-25}{\\sqrt{x+2}}'],
+    ['x(x+3)^3(4-x)^5', 'x(x+3)^3(4-x)^5'],
+    ['x^2(x+3)^3(4-x)^6', 'x^2(x+3)^3(4-x)^6'],
+    ['3x-7', '3x-7'],
+    ['4x+3', '4x+3'],
+    ['-(3-x)^2(2x-3)^4', '-(3-x)^2(2x-3)^4'],
+    ['sqrt(x)(x-2)(x+3)', '\\sqrt{x}\\,(x-2)(x+3)'],
+    ['sqrt(4-x)(x^2+2)(3-x)^5', '\\sqrt{4-x}\\,(x^2+2)(3-x)^5'],
+    ['x^2/(2x-3)', '\\dfrac{x^2}{2x-3}'],
+    ['x(x-4)^3/(x+2)^2', '\\dfrac{x(x-4)^3}{(x+2)^2}'],
+    ['x^(2/3)(3-x)^3/(3x-1)^2', '\\dfrac{x^{2/3}(3-x)^3}{(3x-1)^2}'],
+    ['(2-x)/(x^(3/2)(x^2+11))', '\\dfrac{2-x}{x^{3/2}(x^2+11)}'],
+    ['x^2(2-cos(x))', 'x^2(2-\\cos x)'],
+    ['x^3(1-5x)^2/((x+2)^4 e^x)', '\\dfrac{x^3(1-5x)^2}{(x+2)^4e^x}'],
+    ['2^x(x^2+2)/(3^x(1-x))', '\\dfrac{2^x(x^2+2)}{3^x(1-x)}'],
+  ];
+
+  // fill an answer box once: the plus/minus graph of f only (the domain shows in the graph itself)
+  function fillAnswer(box, src) {
+    if (box.dataset.done) return;
+    box.dataset.done = '1';
+    try {
+      const res = SC.analyze(src, null, { rad: true, fOnly: true });
+      box.append(chartEl(res.f.chart, 'f(x)', 'f(x)'));
+      const go = h('button', 'link');
+      go.type = 'button';
+      go.textContent = 'Open in builder';
+      go.addEventListener('click', () => {
+        $('fx').value = src;
+        setRestrict(false);
+        if (!state.f) { state.f = true; press($('t-f'), true); }
+        showView('builder');
+        run();
+      });
+      const row = h('div', 'prob-actions'); row.append(go);
+      box.append(row);
+    } catch (e) {
+      const p = h('p', 'card-err'); p.textContent = 'Could not build this answer: ' + e.message;
+      box.append(p);
+    }
+  }
+
+  PROBLEMS.forEach(([src, tex], i) => {
+    const card = h('article', 'sheet prob');
+    const head = h('div', 'prob-head');
+    const num = h('span', 'num'); num.textContent = (i + 1) + '.';
+    const m = h('span', 'm'); math(m, 'f(x) = ' + tex);
+    head.append(num, m);
+    const ans = h('div', 'answer');
+    ans.hidden = true;
+    const btn = h('button', 'link');
+    btn.type = 'button';
+    btn.textContent = 'Show answer';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', () => {
+      const open = ans.hidden;
+      if (open) fillAnswer(ans, src);
+      ans.hidden = !open;
+      btn.textContent = open ? 'Hide answer' : 'Show answer';
+      btn.setAttribute('aria-expanded', String(open));
+    });
+    const acts = h('div', 'prob-actions'); acts.append(btn);
+    card.append(head, acts, ans);
+    card._fill = () => fillAnswer(ans, src);
+    $('problems').append(card);
+  });
+
+  function showView(v) {
+    const practice = v === 'practice';
+    $('practice').hidden = !practice;
+    $('builder').hidden = practice;
+    $('lede').hidden = practice;
+    $('go-practice').innerHTML = practice ? '<strong>← Back to the builder</strong>' : '<strong>Need practice?</strong> <span>17 problems →</span>';
+    window.scrollTo(0, 0);
+  }
+  $('go-practice').addEventListener('click', () => showView($('practice').hidden ? 'practice' : 'builder'));
+  if (location.hash === '#practice') showView('practice');
+
+  function printSheet(key) {
+    document.body.classList.add('print-ws');
+    document.body.classList.toggle('print-key', key);
+    $('ph-title').textContent = key ? 'Plus/Minus Graphs: Answer Key' : 'Plus/Minus Graphs';
+    if (key) for (const c of $('problems').children) c._fill();
+    // let MathJax and layout settle before the print dialog
+    setTimeout(() => window.print(), 150);
+  }
+  $('print-ws').addEventListener('click', () => printSheet(false));
+  $('print-key').addEventListener('click', () => printSheet(true));
+  window.addEventListener('afterprint', () => document.body.classList.remove('print-ws', 'print-key'));
+
+  run();
+})();
+</script>
+<script>
+window.MathJax = {
+  svg: { fontCache: 'none' },
+  options: { enableMenu: false },
+  startup: {
+    typeset: false,
+    ready() {
+      MathJax.startup.defaultReady();
+      MathJax.startup.promise.then(() => {
+        document.head.appendChild(MathJax.svgStylesheet());
+        window.__mjDone && window.__mjDone();
+      });
+    },
+  },
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+
+</body></html>
