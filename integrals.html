@@ -2498,6 +2498,7 @@ const PBASIC=[
 ].map(f=>({t:1,f,b:1})).concat([['t','t^5'],['t','3t^2 - 4t'],['y','y^3 + 2y'],['y','6y^2 - 1'],['w','4w^3'],['t','t^4 - t^2 + 6'],
   ['t','t^(-2) + 3t'],['y','5/y^2 - pi'],['w','w^(1/2) + 2'],['t','4/t - t^2 + e']].map(([v,f])=>({t:1,v,f,b:1})));
 let BASIC=false;   // the "Basic only" box
+let TID=false;     // the "Trig ID only" box under Manipulate: the manipulating is a trig identity (no algebra-only rewrites)
 let ADV=false;     // the "Advanced" box under Manipulate: odd powers of sin and cos alone, like ∫sin³x dx (off until taught)
 let POLY=false;    // the "Poly only" box: power-rule work with no trig, exponential or log in it. Both boxes ticked: both kinds.
 // what a problem needs: a list of units, one for each term of the integral.
@@ -2846,7 +2847,7 @@ let TESTING=false;      // the "Test yourself" tab is showing (it shares the typ
 let BOARDING=false;     // the "Class board" tab is showing (it shares the type picker too)
 // the ticked types as text, for the link and for next time: "1.2.5", with ".b" on the end when "Basic only" is ticked
 // and ".p" when "Poly only" is (".b.p" for both)
-const typesStr=()=>[...PSEL].sort().join('.')+(BASIC&&PSEL.has(1)?'.b':'')+(POLY&&PSEL.has(1)?'.p':'')+(ADV&&PSEL.has(3)?'.a':'');
+const typesStr=()=>[...PSEL].sort().join('.')+(BASIC&&PSEL.has(1)?'.b':'')+(POLY&&PSEL.has(1)?'.p':'')+(ADV&&PSEL.has(3)?'.a':'')+(TID&&PSEL.has(3)?'.t':'');
 const pracHash=()=>{const s=typesStr();return TESTING||BOARDING?(TESTING?'test':'board')+(s?'-'+s:''):s?'practice-'+s:''};
 const refreshTypes=()=>BOARDING?buildBoard():TESTING?buildTest():buildPractice();
 function setHash(h){try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){}}
@@ -2854,7 +2855,7 @@ function saveTypes(){try{localStorage.setItem('winston.types',typesStr())}catch(
 function loadTypes(s){
   const parts=String(s||'').split('.');
   PSEL.clear();parts.forEach(x=>{const n=+x;if(TYPES.some(t=>t.n===n))PSEL.add(n)});
-  BASIC=parts.includes('b')&&PSEL.has(1);POLY=parts.includes('p')&&PSEL.has(1);ADV=parts.includes('a')&&PSEL.has(3);
+  BASIC=parts.includes('b')&&PSEL.has(1);POLY=parts.includes('p')&&PSEL.has(1);ADV=parts.includes('a')&&PSEL.has(3);TID=parts.includes('t')&&PSEL.has(3);
 }
 // "Basic only": every power-rule term is a constant times a power of x (any power), with no u but x and nothing to
 // multiply out first, and there are at most three terms. Terms that use other formulas are not affected.
@@ -2966,8 +2967,26 @@ function advQ(q){
   ODDHIT=false;CURV=P.v;DEPV=null;
   return q.ADV=hit;
 }
+// "Trig ID only": a problem that needs manipulating is in play only when it is trig that gets rewritten: a trig function
+// is in the problem (1/cos²x, tan x cos x, sec x(sec x + tan x)), or a trig identity does the rewriting (sin²x, tan²x).
+// Algebra-only rewrites ((x² + 1)², (x³ + 1)/x, e^x(1 + e^-x)) go. Problems that need no manipulating are not affected.
+const tidOn=()=>TID&&PSEL.has(3);
+function tidQ(q){
+  if(q.TIDQ!==undefined)return q.TIDQ;
+  const P=q.P,ways=[{f:P.f,pre:P.pre,u:undefined},...(P.methods||[]).map(m=>({f:m.f||P.f,pre:m.pre,u:m.u}))];
+  let hit=false;
+  ways.forEach(o=>{
+    if(hit)return;
+    try{CURV=P.v;DEPV=null;if(famsOf(parse(o.f)).includes(2))return hit=true}catch(e){}
+    if((o.pre||[]).some(l=>l&&typeof l==='object'&&l.idn))return hit=true;
+    try{CURV=P.v;DEPV=null;const r=solveIntegral(parse(o.f),P.v,o.pre,o.u);if((r.rewS||[]).some(x=>x.k==='id'))hit=true}catch(e){}
+  });
+  CURV=P.v;DEPV=null;
+  return q.TIDQ=hit;
+}
 const fitsQ=(q,w)=>{
   if(advQ(q)&&!advOn())return false;
+  if(tidOn()&&w.units.some(u=>u.m)&&!tidQ(q))return false;
   const B=basicOn(),Pn=polyOn();
   if(q.P.b)return B&&fits(w.units,PSEL);
   if(!fits(w.units,PSEL))return false;
@@ -3036,20 +3055,24 @@ function drawTypes(){
     b.addEventListener('click',()=>{
       PSEL.has(t.n)?PSEL.delete(t.n):PSEL.add(t.n);
       if(t.n===1&&!PSEL.has(1))BASIC=POLY=false;
-      if(t.n===3&&!PSEL.has(3))ADV=false;
+      if(t.n===3&&!PSEL.has(3))ADV=TID=false;
       saveTypes();setHash(pracHash());drawTypes();refreshTypes();
     });
     if(t.n===3){   // Manipulate carries the "Advanced" box along its bottom edge
       const w=document.createElement('div');w.className='twrap';
       const opts=document.createElement('div');opts.className='topts';
-      const lab=document.createElement('label');lab.className='tbasic';
-      lab.title='Also odd powers of sin and cos with no du beside them, like ∫sin³x dx and ∫cos³2x dx';
-      lab.innerHTML='<input type="checkbox" id="padv"><span>Advanced</span>';
-      lab.querySelector('input').addEventListener('change',e=>{
-        ADV=e.target.checked;if(ADV)PSEL.add(3);
-        saveTypes();setHash(pracHash());drawTypes();refreshTypes();
+      [['ptid','Trig ID<i> only</i>','Only problems where the manipulating is a trig identity, like ∫sin²x dx and ∫tan²x dx (no algebra-only rewrites)',v=>{TID=v}],
+       ['padv','Advanced','Also odd powers of sin and cos with no du beside them, like ∫sin³x dx and ∫cos³2x dx',v=>{ADV=v}]
+      ].forEach(([id,txt,title,set])=>{
+        const lab=document.createElement('label');lab.className='tbasic';lab.title=title;
+        lab.innerHTML=`<input type="checkbox" id="${id}"><span>${txt}</span>`;
+        lab.querySelector('input').addEventListener('change',e=>{
+          set(e.target.checked);if(e.target.checked)PSEL.add(3);
+          saveTypes();setHash(pracHash());drawTypes();refreshTypes();
+        });
+        opts.appendChild(lab);
       });
-      opts.appendChild(lab);w.appendChild(b);w.appendChild(opts);box.appendChild(w);return;
+      w.appendChild(b);w.appendChild(opts);box.appendChild(w);return;
     }
     if(t.n!==1){box.appendChild(b);return}
     // the Power rule type carries two boxes along its bottom edge (beside the button, not inside it): tick both, either or neither
@@ -3070,13 +3093,13 @@ function drawTypes(){
   });
   box.querySelectorAll('.tbtn').forEach(b=>b.setAttribute('aria-checked',String(PSEL.has(+b.dataset.n))));
   const on=BASIC&&PSEL.has(1);
-  $('#pbasic').checked=on;$('#ppoly').checked=polyOn();$('#padv').checked=advOn();
+  $('#pbasic').checked=on;$('#ppoly').checked=polyOn();$('#padv').checked=advOn();$('#ptid').checked=tidOn();
   $('#pclear').hidden=!PSEL.size;
   // the formulas for the ticked types, and no others
   $('#typesLab').textContent=BOARDING?'Choose the types to put on the board (one type, or several):':TESTING?'Choose what you want to be tested on (one type, or several):':'Choose what you want to practice (one type, or several):';
   $('#plev').hidden=BOARDING||!PSEL.size;drawLevel();   // Easy / Medium / Hard: Practice only
 }
-$('#pclear').addEventListener('click',()=>{PSEL.clear();BASIC=POLY=ADV=false;saveTypes();setHash(pracHash());drawTypes();refreshTypes()});
+$('#pclear').addEventListener('click',()=>{PSEL.clear();BASIC=POLY=ADV=TID=false;saveTypes();setHash(pracHash());drawTypes();refreshTypes()});
 function buildPractice(){
   $('#plist').hidden=true;$('#sol').innerHTML='';$('#pcount').textContent='';
   if(typeof katex==='undefined'){soloOff();$('#sol').innerHTML=NOKATEX;return}
@@ -3692,7 +3715,7 @@ function buildBoard(){
     '<div class="bcl-row"><b>On the board</b><span id="btypes"></span></div>'+
     '<button type="button" class="btn" id="bopen">Open the board</button><div class="bclass" id="bclass"></div></div>';
   // what is ticked, in words: a type ticked earlier (or on another tab) is still ticked, and this is where it shows
-  $('#btypes').textContent=TYPES.filter(t=>PSEL.has(t.n)).map(t=>t.name+(t.n===1&&(basicOn()||polyOn())?' ('+[basicOn()&&'Basic',polyOn()&&'Poly'].filter(Boolean).join(' + ')+' only)':'')+(t.n===3&&advOn()?' (with Advanced)':'')).join(' \u00b7 ');
+  $('#btypes').textContent=TYPES.filter(t=>PSEL.has(t.n)).map(t=>t.name+(t.n===1&&(basicOn()||polyOn())?' ('+[basicOn()&&'Basic',polyOn()&&'Poly'].filter(Boolean).join(' + ')+' only)':'')+(t.n===3&&(tidOn()||advOn())?' ('+[tidOn()&&'Trig ID only',advOn()&&'with Advanced'].filter(Boolean).join(', ')+')':'')).join(' \u00b7 ');
   const drawCount=()=>{
     const w=['','one','two','three'][BN],s=BN>1?'s':'';
     $('#bhead').textContent=`${w[0].toUpperCase()+w.slice(1)} problem${s} at a time, for ${w} student${s} at the board.`;
