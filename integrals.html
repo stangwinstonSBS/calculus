@@ -1759,6 +1759,7 @@ function solveIntegral(f,v,preLines,forceU){
             idn: the identity used (its number on the formula sheet), lines: extra lines to show first} */
 const termsOf=e=>{const q=strip(e);return q.t==='add'?q.a:[q]};
 const scaleBy=(c,e)=>isNum(c,1)?e:isNum(c,-1)?Neg(e):(c.t==='num'&&c.n<0)?Neg(Mul(N(-c.n,c.d),e)):Mul(c,e);
+let ODDHIT=false;   // set when an odd power of sin or cos was rewritten (an "Advanced" problem)
 function rewriteTerm(T,terms,v){
   CURV=v;DEPV=null;
   const F=flat(T),fs=F.fs,c=F.c;
@@ -1782,6 +1783,7 @@ function rewriteTerm(T,terms,v){
     }
     const lines=[`${cT(c)}\\int ${tx(Pow(Fn(nm,w),N(n-1),true))} \\cdot ${tx(one)}${dv}`,
       `${cT(c)}\\int \\left(1 - ${tx(sq(1))}\\right)${h>1?`^{${h}}`:''} ${tx(one)}${dv}`];
+    ODDHIT=true;
     return{pieces,lines,idn:32};
   }
   // one trig function squared, alone: a Pythagorean identity (#32-34) or a half-angle formula (#37, #38)
@@ -2495,6 +2497,7 @@ const PBASIC=[
 ].map(f=>({t:1,f,b:1})).concat([['t','t^5'],['t','3t^2 - 4t'],['y','y^3 + 2y'],['y','6y^2 - 1'],['w','4w^3'],['t','t^4 - t^2 + 6'],
   ['t','t^(-2) + 3t'],['y','5/y^2 - pi'],['w','w^(1/2) + 2'],['t','4/t - t^2 + e']].map(([v,f])=>({t:1,v,f,b:1})));
 let BASIC=false;   // the "Basic only" box
+let ADV=false;     // the "Advanced" box under Manipulate: odd powers of sin and cos alone, like ∫sin³x dx (off until taught)
 let POLY=false;    // the "Poly only" box: power-rule work with no trig, exponential or log in it. Both boxes ticked: both kinds.
 // what a problem needs: a list of units, one for each term of the integral.
 // m: that term has to be rewritten first (type 3);  F: the types its formulas come from;  null: the page can't solve it
@@ -2842,7 +2845,7 @@ let TESTING=false;      // the "Test yourself" tab is showing (it shares the typ
 let BOARDING=false;     // the "Class board" tab is showing (it shares the type picker too)
 // the ticked types as text, for the link and for next time: "1.2.5", with ".b" on the end when "Basic only" is ticked
 // and ".p" when "Poly only" is (".b.p" for both)
-const typesStr=()=>[...PSEL].sort().join('.')+(BASIC&&PSEL.has(1)?'.b':'')+(POLY&&PSEL.has(1)?'.p':'');
+const typesStr=()=>[...PSEL].sort().join('.')+(BASIC&&PSEL.has(1)?'.b':'')+(POLY&&PSEL.has(1)?'.p':'')+(ADV&&PSEL.has(3)?'.a':'');
 const pracHash=()=>{const s=typesStr();return TESTING||BOARDING?(TESTING?'test':'board')+(s?'-'+s:''):s?'practice-'+s:''};
 const refreshTypes=()=>BOARDING?buildBoard():TESTING?buildTest():buildPractice();
 function setHash(h){try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){}}
@@ -2850,7 +2853,7 @@ function saveTypes(){try{localStorage.setItem('winston.types',typesStr())}catch(
 function loadTypes(s){
   const parts=String(s||'').split('.');
   PSEL.clear();parts.forEach(x=>{const n=+x;if(TYPES.some(t=>t.n===n))PSEL.add(n)});
-  BASIC=parts.includes('b')&&PSEL.has(1);POLY=parts.includes('p')&&PSEL.has(1);
+  BASIC=parts.includes('b')&&PSEL.has(1);POLY=parts.includes('p')&&PSEL.has(1);ADV=parts.includes('a')&&PSEL.has(3);
 }
 // "Basic only": every power-rule term is a constant times a power of x (any power), with no u but x and nothing to
 // multiply out first, and there are at most three terms. Terms that use other formulas are not affected.
@@ -2950,7 +2953,20 @@ function famIn(q,w){
 //   both: either kind
 // A term in 1/x is not power-rule work (the power rule does not cover x⁻¹): a problem with one, basic or not, is in play
 // only when Natural log is ticked too, and it is listed there (or with the mixed sums).
+// ∫sin³x dx, ∫cos³2x dx: an odd power of sin or cos with no du beside it. It is done by keeping one sin (or cos) for du
+// and changing the rest with sin² + cos² = 1. It comes up only with the "Advanced" box under Manipulate ticked.
+const advOn=()=>ADV&&PSEL.has(3);
+function advQ(q){
+  if(q.ADV!==undefined)return q.ADV;
+  const P=q.P,fs=[P.f,...(P.methods||[]).map(m=>m.f).filter(Boolean)];
+  if(!fs.some(f=>/sin|cos/.test(f)))return q.ADV=false;
+  let hit=false;
+  fs.forEach(f=>{try{ODDHIT=false;solveIntegral(parse(f),P.v,P.pre);if(ODDHIT)hit=true}catch(e){}});
+  ODDHIT=false;CURV=P.v;DEPV=null;
+  return q.ADV=hit;
+}
 const fitsQ=(q,w)=>{
+  if(advQ(q)&&!advOn())return false;
   const B=basicOn(),Pn=polyOn();
   if(q.P.b)return B&&fits(w.units,PSEL);
   if(!fits(w.units,PSEL))return false;
@@ -3019,8 +3035,21 @@ function drawTypes(){
     b.addEventListener('click',()=>{
       PSEL.has(t.n)?PSEL.delete(t.n):PSEL.add(t.n);
       if(t.n===1&&!PSEL.has(1))BASIC=POLY=false;
+      if(t.n===3&&!PSEL.has(3))ADV=false;
       saveTypes();setHash(pracHash());drawTypes();refreshTypes();
     });
+    if(t.n===3){   // Manipulate carries the "Advanced" box along its bottom edge
+      const w=document.createElement('div');w.className='twrap';
+      const opts=document.createElement('div');opts.className='topts';
+      const lab=document.createElement('label');lab.className='tbasic';
+      lab.title='Also odd powers of sin and cos with no du beside them, like ∫sin³x dx and ∫cos³2x dx';
+      lab.innerHTML='<input type="checkbox" id="padv"><span>Advanced</span>';
+      lab.querySelector('input').addEventListener('change',e=>{
+        ADV=e.target.checked;if(ADV)PSEL.add(3);
+        saveTypes();setHash(pracHash());drawTypes();refreshTypes();
+      });
+      opts.appendChild(lab);w.appendChild(b);w.appendChild(opts);box.appendChild(w);return;
+    }
     if(t.n!==1){box.appendChild(b);return}
     // the Power rule type carries two boxes along its bottom edge (beside the button, not inside it): tick both, either or neither
     const w=document.createElement('div');w.className='twrap';
@@ -3040,13 +3069,13 @@ function drawTypes(){
   });
   box.querySelectorAll('.tbtn').forEach(b=>b.setAttribute('aria-checked',String(PSEL.has(+b.dataset.n))));
   const on=BASIC&&PSEL.has(1);
-  $('#pbasic').checked=on;$('#ppoly').checked=polyOn();
+  $('#pbasic').checked=on;$('#ppoly').checked=polyOn();$('#padv').checked=advOn();
   $('#pclear').hidden=!PSEL.size;
   // the formulas for the ticked types, and no others
   $('#typesLab').textContent=BOARDING?'Choose the types to put on the board (one type, or several):':TESTING?'Choose what you want to be tested on (one type, or several):':'Choose what you want to practice (one type, or several):';
   $('#plev').hidden=BOARDING||!PSEL.size;drawLevel();   // Easy / Medium / Hard: Practice only
 }
-$('#pclear').addEventListener('click',()=>{PSEL.clear();BASIC=POLY=false;saveTypes();setHash(pracHash());drawTypes();refreshTypes()});
+$('#pclear').addEventListener('click',()=>{PSEL.clear();BASIC=POLY=ADV=false;saveTypes();setHash(pracHash());drawTypes();refreshTypes()});
 function buildPractice(){
   $('#plist').hidden=true;$('#sol').innerHTML='';$('#pcount').textContent='';
   if(typeof katex==='undefined'){soloOff();$('#sol').innerHTML=NOKATEX;return}
@@ -3662,7 +3691,7 @@ function buildBoard(){
     '<div class="bcl-row"><b>On the board</b><span id="btypes"></span></div>'+
     '<button type="button" class="btn" id="bopen">Open the board</button><div class="bclass" id="bclass"></div></div>';
   // what is ticked, in words: a type ticked earlier (or on another tab) is still ticked, and this is where it shows
-  $('#btypes').textContent=TYPES.filter(t=>PSEL.has(t.n)).map(t=>t.name+(t.n===1&&(basicOn()||polyOn())?' ('+[basicOn()&&'Basic',polyOn()&&'Poly'].filter(Boolean).join(' + ')+' only)':'')).join(' \u00b7 ');
+  $('#btypes').textContent=TYPES.filter(t=>PSEL.has(t.n)).map(t=>t.name+(t.n===1&&(basicOn()||polyOn())?' ('+[basicOn()&&'Basic',polyOn()&&'Poly'].filter(Boolean).join(' + ')+' only)':'')+(t.n===3&&advOn()?' (with Advanced)':'')).join(' \u00b7 ');
   const drawCount=()=>{
     const w=['','one','two','three'][BN],s=BN>1?'s':'';
     $('#bhead').textContent=`${w[0].toUpperCase()+w.slice(1)} problem${s} at a time, for ${w} student${s} at the board.`;
