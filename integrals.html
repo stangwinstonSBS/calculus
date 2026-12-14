@@ -418,6 +418,10 @@
   .bcs[aria-pressed="true"]{background:#3a3f4a;border-color:#6a7080}
   .bcn{background:#ffd84d;border-color:#c79a00;color:#3b2f00}
   .bcp{background:#fff;border-color:#9aa3b5;color:#1b2a4a}
+  .blv{display:inline-flex;gap:3px;pointer-events:none;align-self:stretch;align-items:center}
+  .blvb{padding:0 clamp(7px,.6vw,12px);background:#fff;border-color:#9aa3b5;color:#1b2a4a}
+  .blvb[aria-pressed="true"]{background:#1b2a4a;border-color:#1b2a4a;color:#fff}
+  #board.solo .blv{display:none}
   .bcb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   #bshow{background:#138a47;border-color:#0c6a35}
   #bshow[aria-pressed="true"]{background:#3a3f4a;border-color:#6a7080}
@@ -3622,6 +3626,16 @@ function diffOf(q){
   return q.D=T[0].reduce((a,p)=>a+one(p),0);
 }
 function boardFits(){return pool().filter(allowed)}
+// BCLV[i]: the level the teacher chose for column i (E, M or H on the column; none: any level). It stays with the column
+// for the next problems, until it is tapped off or the board is closed.
+let BCLV=[];
+// one problem at a level, not up yet if that can be
+function pickAtLevel(lev,avoid){
+  const l=levelList(boardFits(),lev);
+  let c=l.filter(q=>!BUSED.has(q)&&!avoid.includes(q));
+  if(!c.length)c=l.filter(q=>!avoid.includes(q));
+  return c.length?c[Math.floor(Math.random()*c.length)]:null;
+}
 function buildBoard(){
   const sol=$('#sol');sol.innerHTML='';$('#plist').hidden=true;$('#pcount').textContent='';
   if(typeof katex==='undefined'){sol.innerHTML=NOKATEX;return}
@@ -4053,6 +4067,10 @@ if(window.ResizeObserver)new ResizeObserver(boardFitSoon).observe($('#bcols'));e
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',boardFitSoon);
 function boardSet(){
   const{set,key}=boardPick(),cols=$('#bcols');
+  set.forEach((q,i)=>{   // a column with its own level (E, M, H): a problem at that level, if the set's isn't
+    const lev=BCLV[i];if(!lev||levelList(boardFits(),lev).includes(q))return;
+    const r=pickAtLevel(lev,set);if(r)set[i]=r;
+  });
   cols.innerHTML='';cols.dataset.n=set.length;BINK=[];barLayout(set.length);
   // students (optional): one for each problem, picked as the problems go up; their names go in the top bar
   // a student whose circle is ticked stays in the same column for this set too; the circles then start empty again
@@ -4077,7 +4095,9 @@ function buildCol(q,i,place){
     const P=q.P,m=P.methods?P.methods[0]:null,col=document.createElement('section');col.className='bcol';
     // .bn: the space where the problem's number used to be (kept, so the problem stays where it was)
     col.innerHTML='<canvas aria-label="Writing space"></canvas><div class="bpad"><div class="bq"><div class="bcbar"><button type="button" class="bcb bcs" aria-pressed="false">Show Solution</button>'+
-      '<button type="button" class="bcb bcp" title="A different problem for this student">New Problem</button><button type="button" class="bcb bcn" hidden>New Student?</button></div><span class="bn" aria-hidden="true"></span><span class="bqm"></span></div>'+
+      '<button type="button" class="bcb bcp" title="A different problem for this student">New Problem</button>'+
+      '<span class="blv" role="group" aria-label="Level for this student">'+[['e','E','Easy'],['m','M','Medium'],['h','H','Hard']].map(([l,t,w])=>`<button type="button" class="bcb blvb" data-l="${l}" aria-pressed="false" title="${w} problems for this student">${t}</button>`).join('')+'</span>'+
+      '<button type="button" class="bcb bcn" hidden>New Student?</button></div><span class="bn" aria-hidden="true"></span><span class="bqm"></span></div>'+
       '<div class="bwork"><div class="bsteps" hidden></div><div class="bguide" hidden><div class="bgin"></div></div>'+
       '<div class="bmode" role="radiogroup" aria-label="How to work this one"><button type="button" role="radio" class="bmd" data-m="free" aria-checked="true">On my own</button>'+
       '<button type="button" role="radio" class="bmd" data-m="guide" aria-checked="false">Guide me</button></div>'+
@@ -4160,6 +4180,14 @@ function buildCol(q,i,place){
     col.querySelector('.bcs').addEventListener('click',()=>{colDraw(col,!col.querySelector('.bans').classList.contains('on'));boardFit();boardSync()});
     col.querySelector('.bcp').addEventListener('click',()=>SOLO?soloNext():boardSwapCol(i,true));
     col.querySelector('.bcn').addEventListener('click',()=>boardSwapCol(i));
+    // E, M, H: this column's level. A tap gives a new problem at that level; a tap on the lit one turns it off (any level).
+    const lvb=[...col.querySelectorAll('.blvb')],drawLv=()=>lvb.forEach(b=>b.setAttribute('aria-pressed',String(BCLV[i]===b.dataset.l)));
+    drawLv();
+    lvb.forEach(b=>b.addEventListener('click',()=>{
+      if(SOLO)return;
+      if(BCLV[i]===b.dataset.l){BCLV[i]=null;drawLv();return}
+      BCLV[i]=b.dataset.l;boardSwapCol(i,true);
+    }));
     // how this student works it: "On my own" (writing), or "Guide me": the steps of Test yourself, tapped through in the
     // writing space (the pen still writes everywhere but on the buttons). Every new problem starts on "On my own".
     const guide=col.querySelector('.bguide'),gin=guide.querySelector('.bgin'),modes=col.querySelector('.bmode');
@@ -4309,7 +4337,7 @@ function boardSync(){
 }
 // one new problem, like the one in column i: the same type and level, and about the same work
 function boardPickOne(i){
-  const all=boardFits(),cur=BCOLQ[i],n=BN,up=q=>BCOLQ.includes(q);
+  const all=levelList(boardFits(),BCLV[i]||'any'),cur=BCOLQ[i],n=BN,up=q=>BCOLQ.includes(q);
   if(basicOn()&&all.length&&all.every(q=>homeQ(q,q.ways[0].units)===1)){
     let q;
     for(let k=0;k<6;k++){
@@ -4327,6 +4355,7 @@ function boardPickOne(i){
   }
   let q;
   for(let k=0;k<6;k++){BN=1;try{q=boardPick().set[0]}finally{BN=n}if(q&&!up(q))break}
+  if(BCLV[i]&&(!q||!all.includes(q)))q=pickAtLevel(BCLV[i],BCOLQ)||q;   // the column's own level (E, M, H) comes first
   return q;
 }
 // "New Student?" on one column: that column gets a new problem, a clean writing space and the next student in the
@@ -4360,7 +4389,7 @@ function boardSwapCol(i,same){
 $('#bshow').addEventListener('click',()=>boardShow($('#bshow').getAttribute('aria-pressed')!=='true'));
 $('#bnew').addEventListener('click',boardSet);
 $('#bclear').addEventListener('click',()=>BINK.forEach(k=>k.clear()));
-$('#bexit').addEventListener('click',()=>{goFull(false);$('#board').hidden=true;document.body.style.overflow='';$('#bcols').innerHTML='';BINK=[];BNOW=[];BKEEP=[];BMISS=[];BFX=[];FXON=[];document.querySelectorAll('#bnamerow .bmiss').forEach(d=>d.remove());drawClass()});
+$('#bexit').addEventListener('click',()=>{goFull(false);$('#board').hidden=true;document.body.style.overflow='';$('#bcols').innerHTML='';BINK=[];BNOW=[];BKEEP=[];BMISS=[];BFX=[];FXON=[];BCLV=[];document.querySelectorAll('#bnamerow .bmiss').forEach(d=>d.remove());drawClass()});
 
 /* ----- ONE STUDENT, INSIDE THE PAGE: Practice (the ticked types), a problem from Section 7.2 or the extra problems, or
    the student's own integral. It is the class board itself with one column, moved into the page while it is in use, so
@@ -4419,13 +4448,14 @@ function workOf(q){
   return q.WK=w;
 }
 // the problems of the ticked types at the chosen level: lined up by work, in three parts (problems with the same work stay together)
-function levelList(all){
-  if(SLEVEL==='any'||all.length<3)return all;
+function levelList(all,lev){
+  lev=lev||SLEVEL;
+  if(lev==='any'||all.length<3)return all;
   const at=new Map(pool().map((q,i)=>[q,i])),s=all.slice().sort((a,b)=>workOf(a)-workOf(b)||at.get(a)-at.get(b)),n=s.length;
   const cut=k=>{let c=k;while(c>0&&c<n&&workOf(s[c])===workOf(s[c-1]))c++;return c<n?c:k};
   let a=cut(Math.round(n/3)),b=cut(Math.round(2*n/3));
   if(!(a>0&&a<b&&b<n)){a=Math.round(n/3);b=Math.round(2*n/3)}
-  const out=SLEVEL==='e'?s.slice(0,a):SLEVEL==='m'?s.slice(a,b):s.slice(b);
+  const out=lev==='e'?s.slice(0,a):lev==='m'?s.slice(a,b):s.slice(b);
   return out.length?out:all;
 }
 function soloPick(){
