@@ -347,7 +347,16 @@
   .bkt svg{width:58%;height:58%}
   .bkt[aria-pressed="true"]{background:var(--pen,var(--ink));border-color:var(--pen,var(--ink));color:#fff}
   .bkt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .bpens{display:flex;gap:6px}
+  .bpens{display:flex;gap:6px;width:calc(3*var(--T) + 12px)}
+  .bpens .bpen{flex:1;width:auto;min-width:0}   /* four tools in the width of the rows above them */
+  /* the scroll bars of the writing space: at its right edge and along its bottom */
+  .bscr{position:absolute;z-index:2;border-radius:999px;background:rgba(27,42,74,.08);box-shadow:inset 0 0 0 1px rgba(27,42,74,.12);touch-action:none;cursor:pointer}
+  .bscr i{position:absolute;border-radius:999px;background:#8d96aa}
+  .bsv{right:5px;top:clamp(44px,3.6vw,72px);bottom:clamp(30px,2vw,40px);width:clamp(16px,1.15vw,24px)}
+  .bsv i{left:2px;right:2px}
+  .bsh{left:8px;right:clamp(30px,2vw,40px);bottom:5px;height:clamp(16px,1.15vw,24px)}
+  .bsh i{top:2px;bottom:2px}
+  .bsteps:not([hidden])~.bscr{display:none}
   /* pen colours: three swatches in a row above the sizes, the same width as the rows under them */
   .bcolrs{display:flex;gap:4px}
   .bcl{box-sizing:border-box;width:calc((3*var(--T) + 4px)/3);height:calc((3*var(--T) - 4px)/5);padding:0;border:3px solid #fff;border-radius:8px;background:var(--c);box-shadow:0 0 0 1.5px #c7cdd9;cursor:pointer}
@@ -3755,6 +3764,7 @@ const svgIcon=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const PENICON={
   pen:svgIcon('<path d="M4 20l1-4.2L16.3 4.5a2.2 2.2 0 0 1 3.2 3.2L8.2 19 4 20z"/><path d="M14.3 6.5l3.2 3.2"/>'),
   rub:svgIcon('<path d="M20.5 20H8.5L4 15.5a1.8 1.8 0 0 1 0-2.6l8.4-8.4a1.8 1.8 0 0 1 2.6 0l5 5a1.8 1.8 0 0 1 0 2.6L12.5 20"/><path d="M8.6 8.6l6.8 6.8"/>'),
+  undo:svgIcon('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
   bin:svgIcon('<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>')
 };
 // A stroke is {e, p}: p its points (as fractions of the space), e true for a stroke of the eraser. The eraser is a broad
@@ -3770,11 +3780,14 @@ function inkOn(cv,color,size){
   // ending, and close to where it ended, carries that stroke on. (A real lift, as for the dot of an i or the second bar
   // of an equals sign, takes longer than that or lands further away, so it starts a new stroke as before.)
   const gone=[],GAPMS=70;let joins=0;
-  let w=0,h=0,erasing=false,pn=size||3,pc=color;   // pn: the pen size new strokes get (a stroke keeps the size it was written with)
+  let w=0,h=0,erasing=false,pn=size||3,pc=color;
+  // MORE ROOM: the writing space is MX screens wide and MY screens tall; ox, oy is the part in view (scrolled by the bars
+  // beside it, or the mouse wheel). UNDO: hist is what was done, newest last: a stroke, or {bin} for a bin (the strokes it took).
+  const MX=2,MY=3,hist=[];let ox=0,oy=0,onpan=null;   // pn: the pen size new strokes get (a stroke keeps the size it was written with)
   const col=()=>Math.min(w,window.innerWidth/3);   // widths go by a third of the screen, so one wide column does not get a fat pen
   const lw=s=>s.e?Math.max(34,col()/11):penW(col(),s.n);
   const tool=s=>{ctx.globalCompositeOperation=s.e?'destination-out':'source-over';ctx.lineWidth=lw(s);if(!s.e&&s.c){ctx.strokeStyle=s.c;ctx.fillStyle=s.c}};
-  const X=q=>q[0]*w,Y=q=>q[1]*h,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  const X=q=>(q[0]-ox)*w,Y=q=>(q[1]-oy)*h,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
   // a whole stroke: to the midpoint of each pair of points, curving through the points themselves
   const draw=s=>{
     const p=s.p,n=p.length;tool(s);ctx.beginPath();
@@ -3808,7 +3821,16 @@ function inkOn(cv,color,size){
     cv.width=Math.round(w*dp);cv.height=Math.round(h*dp);
     ctx.setTransform(cv.width/w,0,0,cv.height/h,0,0);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=color;ctx.fillStyle=color;redraw();
   };
-  const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+  const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width+ox,(e.clientY-r.top)/r.height+oy]};
+  const pan=(x,y)=>{
+    x=Math.max(0,Math.min(MX-1,x));y=Math.max(0,Math.min(MY-1,y));
+    if(x===ox&&y===oy)return;ox=x;oy=y;redraw();if(onpan)onpan();
+  };
+  cv.addEventListener('wheel',e=>{
+    e.preventDefault();const k=e.deltaMode===1?40:e.deltaMode===2?h:1;
+    const dx=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX,dy=e.shiftKey&&!e.deltaX?0:e.deltaY;
+    pan(ox+dx*k/w,oy+dy*k/h);
+  },{passive:false});
   cv.addEventListener('pointerdown',e=>{
     if(e.button>0)return;e.preventDefault();
     try{cv.setPointerCapture(e.pointerId)}catch(er){}
@@ -3824,7 +3846,7 @@ function inkOn(cv,color,size){
     if(k>=0){   // the same line, carried on
       const s=gone.splice(k,1)[0].s;s.p.push(q);piece(s);ctx.globalCompositeOperation='source-over';live.set(e.pointerId,s);joins++;return;
     }
-    const s={e:erasing,n:pn,c:pc,p:[q]};strokes.push(s);live.set(e.pointerId,s);draw(s);
+    const s={e:erasing,n:pn,c:pc,p:[q]};strokes.push(s);hist.push(s);live.set(e.pointerId,s);draw(s);
   });
   cv.addEventListener('pointermove',e=>{
     const s=live.get(e.pointerId);if(!s)return;e.preventDefault();
@@ -3840,10 +3862,50 @@ function inkOn(cv,color,size){
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);else window.addEventListener('resize',fit);
   fit();requestAnimationFrame(fit);   // now (so the first touch lands right) and again once the page has settled
-  return{clear(){strokes.length=0;live.clear();gone.length=0;redraw()},count:()=>strokes.length,joins:()=>joins,
+  return{clear(){if(strokes.length)hist.push({bin:strokes.slice()});strokes.length=0;live.clear();gone.length=0;redraw()},
+    // the last thing done comes off: a stroke (pen or eraser), or a bin (its strokes come back)
+    undo(){
+      const a=hist.pop();if(!a)return false;
+      if(a.bin)strokes.unshift(...a.bin);
+      else{
+        const k=strokes.lastIndexOf(a);if(k>=0)strokes.splice(k,1);
+        for(const[id,s]of live)if(s===a)live.delete(id);
+        for(let j=gone.length-1;j>=0;j--)if(gone[j].s===a)gone.splice(j,1);
+      }
+      redraw();return true;
+    },
+    canUndo:()=>hist.length>0,
+    view:()=>({ox,oy,MX,MY}),pan,onPan(f){onpan=f},
+    count:()=>strokes.length,joins:()=>joins,
     erase(on){erasing=!!on;cv.style.cursor=on?'cell':''},size(n){pn=n},color(c){pc=c},
     // how much of the space has ink on it (0 to 1): for checking the eraser
     inked(){try{const d=ctx.getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>40)n++;return n/(d.length/4)}catch(e){return-1}}};
+}
+// the two scroll bars of a writing space: the thumb shows the part in view; drag it, or tap the bar to jump there
+function scrollBars(col,ink){
+  const bars=[[col.querySelector('.bsv'),'y'],[col.querySelector('.bsh'),'x']];
+  const draw=()=>{
+    const v=ink.view();
+    bars.forEach(([b,a])=>{
+      const M=a==='y'?v.MY:v.MX,o=a==='y'?v.oy:v.ox,t=b.firstChild;
+      t.style[a==='y'?'top':'left']=(o/M*100)+'%';t.style[a==='y'?'height':'width']=(100/M)+'%';
+    });
+  };
+  ink.onPan(draw);draw();
+  bars.forEach(([b,a])=>{
+    let drag=null;
+    const pos=e=>{const r=b.getBoundingClientRect();return a==='y'?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width};
+    const set=o=>{const v=ink.view();a==='y'?ink.pan(v.ox,o):ink.pan(o,v.oy)};
+    b.addEventListener('pointerdown',e=>{
+      e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(er){}
+      const v=ink.view(),M=a==='y'?v.MY:v.MX;
+      if(e.target!==b.firstChild)set(pos(e)*M-.5);   // on the bar, not the thumb: the thumb comes to the finger
+      const w=ink.view();drag={id:e.pointerId,p:pos(e),o:a==='y'?w.oy:w.ox,M};
+    });
+    b.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){e.preventDefault();set(drag.o+(pos(e)-drag.p)*drag.M)}});
+    const end=e=>{if(drag&&e.pointerId===drag.id)drag=null};
+    b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+  });
 }
 /* ----- class board: picking students (optional). The page holds first names only (ROSTERS below); a change the teacher
    makes to a list is kept in that browser only. Turns are kept for the day: nobody goes again until everyone here has gone,
@@ -4101,6 +4163,7 @@ function buildCol(q,i,place){
       '<div class="bwork"><div class="bsteps" hidden></div><div class="bguide" hidden><div class="bgin"></div></div>'+
       '<div class="bmode" role="radiogroup" aria-label="How to work this one"><button type="button" role="radio" class="bmd" data-m="free" aria-checked="true">On my own</button>'+
       '<button type="button" role="radio" class="bmd" data-m="guide" aria-checked="false">Guide me</button></div>'+
+      '<div class="bscr bsv" title="Scroll the writing up and down"><i></i></div><div class="bscr bsh" title="Scroll the writing left and right"><i></i></div>'+
       '<button type="button" class="bfx" aria-pressed="false" title="The integration formulas"><b>\u222b</b>Formulas</button><div class="bfp" hidden></div></div></div>'+
       '<div class="bans"><div class="bansin"><span class="bwait">Answer</span></div><div class="btools">'+
       `<button type="button" class="bkt" aria-pressed="false" aria-label="Pen tools" title="Pen tools: colours, sizes, eraser" hidden>${PENICON.pen}</button>`+
@@ -4112,6 +4175,7 @@ function buildCol(q,i,place){
       '<div class="bpens" role="group" aria-label="Writing tools">'+
       `<button type="button" class="bpen" data-a="pen" aria-pressed="true" aria-label="Write" title="Write">${PENICON.pen}</button>`+
       `<button type="button" class="bpen" data-a="rub" aria-pressed="false" aria-label="Eraser" title="Eraser">${PENICON.rub}</button>`+
+      `<button type="button" class="bpen" data-a="undo" aria-label="Undo" title="Undo: take back the last thing written or erased">${PENICON.undo}</button>`+
       `<button type="button" class="bpen" data-a="bin" aria-label="Erase everything in this section" title="Erase everything in this section">${PENICON.bin}</button></div></div></div></div>`;
     katex.render('\\displaystyle '+headOf(P),col.querySelector('.bqm'),KIN);
     // the worked solution is made now and kept out of sight; its last line is the answer for the bottom row
@@ -4135,6 +4199,7 @@ function buildCol(q,i,place){
     place(col);
     const ink=inkOn(col.querySelector('canvas'),PENCOL[BINKC[i]],BPEN[i]);BINK[i]=ink;
     col.querySelector('.bpens').style.setProperty('--pen',PENCOL[i]);
+    scrollBars(col,ink);
     col.querySelector('.btools').addEventListener('click',e=>{
       const kt=e.target.closest('.bkt');
       if(kt){kt.setAttribute('aria-pressed',String(col.querySelector('.bkit').classList.toggle('open')));return}   // the pen tools, out or away, while the answer shows
@@ -4147,6 +4212,7 @@ function buildCol(q,i,place){
     const pens=col.querySelector('.bpens');
     pens.addEventListener('click',e=>{
       const b=e.target.closest('.bpen');if(!b)return;
+      if(b.dataset.a==='undo'){ink.undo();return}   // the pen or the eraser stays as it was
       if(b.dataset.a==='bin')ink.clear();
       const rub=b.dataset.a==='rub';   // after the bin, back to writing
       ink.erase(rub);
@@ -4518,17 +4584,19 @@ function fillFormulas(box){
   box.textContent='';
   const groups=!SOLO&&PSEL.size?TYPES.filter(t=>PSEL.has(t.n)).map(t=>[FXNAME[t.n],t.forms]):FXGROUPS;
   const grp=name=>{const g=document.createElement('div');g.className='bfg';g.innerHTML=`<div class="bfn">${esc(name)}</div>`;box.appendChild(g);return g};
+  // one button for a whole group: what it shows, and its tip
+  const ONE={'Trig':['\\int \\operatorname{trig}(u)\\,du','Show the six trig formulas'],'Identities':['\\text{trig identities}','Show the trig identities']};
   groups.forEach(([name,ids])=>{
     const g=grp(name);
-    if(name==='Trig'){
-      const b=document.createElement('button');b.type='button';b.className='fbox bft';b.title='Show the six trig formulas';
-      katex.render('\\int \\operatorname{trig}(u)\\,du',b,KIN);
+    if(ONE[name]){
+      const b=document.createElement('button');b.type='button';b.className='fbox bft';b.title=ONE[name][1];
+      katex.render(ONE[name][0],b,KIN);
       b.addEventListener('click',()=>{
         box.textContent='';
         const back=document.createElement('button');back.type='button';back.className='bfback';back.textContent='\u2190 All formulas';
         back.addEventListener('click',()=>fillFormulas(box));
         box.appendChild(back);
-        const t=grp('Trig');ids.forEach(id=>t.appendChild(formulaBox({id})));
+        const t=grp(name);ids.forEach(id=>t.appendChild(formulaBox({id})));
         box.scrollTop=0;
       });
       g.appendChild(b);
