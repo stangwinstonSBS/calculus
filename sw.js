@@ -4,7 +4,7 @@
    How a new version reaches a device: build.py puts a new VERSION here whenever any file changes. The browser sees
    that sw.js is different, fetches the whole new set of files into a new cache, and then waits. The page shows
    "New version ready"; a tap (or closing every tab of the page) switches over. So a device never mixes old and new files. */
-const VERSION = 'ce5de0843fa6';
+const VERSION = 'c810288a8a50';
 const CACHE = 'calc-' + VERSION;
 const OWN = ["./", "apple-touch-icon.png", "chain-rule.html", "icon-192.png", "icon-512.png", "index.html", "integrals.html", "limits.html", "manifest.webmanifest", "rates.html", "sign-chart.html"];   // this site's own files
 const CDN = ["https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js", "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css", "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js", "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Literata:opsz,wght@7..72,500;7..72,650&display=swap"];   // style sheets and scripts the apps load from other servers (the math display, a font list)
