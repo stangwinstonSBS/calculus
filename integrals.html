@@ -289,6 +289,32 @@
   /* a board button while a finger is on it, and no menu or grey flash from the browser when a finger rests (see "taps on the class board") */
   #board{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   #board button.tapdn{box-shadow:inset 0 0 0 999px rgba(110,130,185,.38)!important}
+  /* ONE STUDENT, INSIDE THE PAGE (Practice, Section 7.2, the extra problems, your own integral): the class board with
+     one column, moved into the page while it is in use. Not quite the height of the screen, so the page can still be
+     scrolled with a finger (the writing space takes every touch on it). */
+  #solohost{flex:1 1 auto;min-width:0}
+  #board.solo{position:relative;inset:auto;z-index:auto;height:clamp(460px,calc(100dvh - 90px),1100px);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;touch-action:pan-y}
+  #board.solo .btop{display:none}
+  .bn.on{visibility:visible;display:grid;place-items:center;font-weight:700;color:var(--muted)}   /* the problem's number in its section */
+  .bmore{margin-top:8px}
+  #board.solo .bsteps .pctl{position:sticky;bottom:-10px;background:rgba(255,255,255,.97);padding-bottom:10px}
+  /* the formulas: a button at the top right of each writing space, and the list it opens under it */
+  .bfx{position:absolute;z-index:3;top:5px;right:8px;display:inline-flex;align-items:center;gap:.35em;border:1.5px solid #c7cdd9;background:rgba(255,255,255,.92);border-radius:999px;padding:3px 12px;font-family:inherit;font-weight:600;font-size:clamp(.8rem,.9vw,1.2rem);line-height:1.2;color:var(--ink);cursor:pointer}
+  .bfx b{font-family:"Times New Roman",Georgia,serif;font-style:italic;font-weight:400;font-size:1.3em;line-height:1}
+  .bfx[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .bfx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .bfp{position:absolute;z-index:3;top:clamp(40px,3.2vw,64px);right:8px;width:min(calc(100% - 16px),27rem);max-height:calc(100% - clamp(48px,3.8vw,72px));box-sizing:border-box;overflow:auto;touch-action:pan-y;background:#fff;border:1.5px solid #c7cdd9;border-radius:12px;box-shadow:0 6px 18px rgba(20,30,60,.18);padding:8px 10px 2px;font-size:clamp(.85rem,.95vw,1.3rem)}
+  .bfg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+  .bfn{flex-basis:100%;font-weight:700;font-size:.72em;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .bfp .fbox{margin:0;box-shadow:none;padding:4px 10px;border-radius:10px}
+  .bsteps:not([hidden])~.bfx,.bsteps:not([hidden])~.bfp{display:none}
+  /* Section 7.2 and the extra problems: the list across the page until a problem is picked */
+  .work.pick #plist{flex:1 1 auto;width:auto;max-height:none;position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:2px 8px}
+  .work.pick #plist[hidden]{display:none}
+  .work.pick .plabel{grid-column:1/-1}
+  /* Practice: Easy, Medium, Hard or Mixed */
+  .plev{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .plev .segb{min-height:40px;padding:8px 16px}
   .bcols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .bcols[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bcols[data-n="1"]{grid-template-columns:minmax(0,1fr)}
@@ -474,8 +500,7 @@
   <p class="sub">Finney, <i>Calculus</i> 5th ed. · Section 7.2 · Antidifferentiation by Substitution</p>
 
   <div class="tabs" role="tablist">
-    <button role="tab" data-tab="prac" aria-selected="true">Practice by type</button>
-    <button role="tab" data-tab="test" aria-selected="false">Test yourself</button>
+    <button role="tab" data-tab="prac" aria-selected="true">Practice</button>
     <button role="tab" data-tab="board" aria-selected="false">Class board</button>
     <button role="tab" data-tab="own" aria-selected="false">Your own integral</button>
     <button role="tab" data-tab="72" aria-selected="false">Section 7.2 · #1–44</button>
@@ -489,10 +514,7 @@
       <span id="pcount" aria-live="polite"></span>
       <button type="button" class="lnk" id="pclear" hidden>Clear</button>
     </div>
-    <details id="pform" hidden>
-      <summary>Formulas for these types</summary>
-      <div id="pforms"></div>
-    </details>
+    <div class="plev" id="plev" hidden><b id="plevLab">Level</b><span class="seg" role="group" aria-labelledby="plevLab" id="plevs"><button type="button" class="segb" data-l="e">Easy</button><button type="button" class="segb" data-l="m">Medium</button><button type="button" class="segb" data-l="h">Hard</button><button type="button" class="segb" data-l="any">Mixed</button></span></div>
   </div>
 
   <div id="own" hidden>
@@ -514,6 +536,7 @@
   <div class="work">
     <aside id="plist" hidden></aside>
     <div id="sol"></div>
+    <div id="solohost" hidden></div>
   </div></main>
 
 <div id="board" hidden>
@@ -2628,7 +2651,7 @@ function readInput(raw){
   if(!s)throw new Error(v?'Type the rest of the integrand too.':'Type an integrand first.');
   const f=parse(s);
   if(!v){const names=symSet(f);v=VARPREF.find(x=>names.has(x))||[...names][0]||'x'}
-  return{f,v};
+  return{f,v,s};   // s: the integrand as typed, without the differential (the board reads it again)
 }
 const CHIPS=['sin 3x','dx/(1-x)^2','tan(4x+2)','x dx/(x^2+1)','dx/sqrt(5x+8)','x^2 sqrt(5+2x^3)','sin(x) e^(cos x)','ln^6 x/x','sin(2t+1)/cos^2(2t+1) dt','cos x - 3x^2'];
 function updateDv(){
@@ -2649,7 +2672,8 @@ function preview(){
   box.insertAdjacentHTML('beforeend','<div class="q">Is this correct?</div><div class="row"><button class="btn" id="yes">Yes, solve it</button><button class="btn alt" id="no">No, let me fix it</button></div>');
   pv.appendChild(box);
   $('#no').addEventListener('click',()=>{pv.innerHTML='';$('#inp').focus();$('#inp').select()});
-  $('#yes').addEventListener('click',()=>{renderIntegral(r.f,r.v,head,'Solving:');$('#sol').scrollIntoView({behavior:'smooth',block:'nearest'})});
+  // the box to type in goes away; the integral opens on its own board ("New Problem" brings the box back)
+  $('#yes').addEventListener('click',()=>{$('#own').hidden=true;pv.innerHTML='';soloShow({P:{f:r.s,v:r.v,h:head}},'own');soloTop()});
 }
 $('#go').addEventListener('click',preview);
 $('#inp').addEventListener('keydown',e=>{if(e.key==='Enter')preview()});
@@ -2659,14 +2683,21 @@ CHIPS.forEach(s=>{const b=document.createElement('button');b.type='button';b.tex
 /* ----- Section 7.2 and the extra practice problems ----- */
 let SEC='72';
 function setTab(t){
+  if(t==='test')t='prac';   // "Test yourself" is part of Practice now ("Guide me"); its old links open Practice
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
-  TESTING=t==='test';BOARDING=t==='board';
-  $('#own').hidden=t!=='own';$('#prac').hidden=t!=='prac'&&!TESTING&&!BOARDING;$('#plist').hidden=t==='own'||TESTING||BOARDING;
+  TESTING=false;BOARDING=t==='board';
+  soloOff();$('.work').classList.remove('pick');
+  $('#own').hidden=t!=='own';$('#prac').hidden=t!=='prac'&&!BOARDING;$('#plist').hidden=true;
   $('#sol').innerHTML='';
   if(t==='own'){$('#preview').innerHTML='';$('#inp').focus();return}
-  if(t==='prac'||TESTING||BOARDING){drawTypes();refreshTypes();return}
-  SEC=t;buildList();
-  $('#sol').innerHTML='<div class="solhint">Pick a problem from the list.</div>';
+  if(t==='prac'||BOARDING){drawTypes();refreshTypes();return}
+  SEC=t;buildList();secPicking();
+}
+// Section 7.2 and the extra problems: the list, across the page. A problem picked from it opens on its own board, and
+// the list goes away until "New Problem" brings it back.
+function secPicking(){
+  soloOff();$('#sol').innerHTML='';$('#sol').hidden=true;
+  $('.work').classList.add('pick');$('#plist').hidden=false;
 }
 function buildList(){
   const L=$('#plist');L.innerHTML='';L.scrollTop=0;
@@ -2679,7 +2710,7 @@ function buildList(){
       const b=document.createElement('button');b.type='button';b.className='pitem';b.dataset.n=n;
       b.innerHTML=`<span class="pn">${n}.</span><span class="pm"></span>`+(P.methods?`<span class="pmeth">${P.methods.length} methods</span>`:'');
       try{katex.render(headOf(P),b.querySelector('.pm'),KIN)}catch(e){b.querySelector('.pm').textContent=P.f}
-      b.addEventListener('click',()=>{showProblem(sec,n);if(window.innerWidth<=820)$('#sol').scrollIntoView({behavior:'smooth',block:'start'})});
+      b.addEventListener('click',()=>showProblem(sec,n));
       L.appendChild(b);
     });
   });
@@ -2690,9 +2721,9 @@ function showProblem(sec,n){
   const L=$('#plist');let act=null;
   L.querySelectorAll('.pitem').forEach(b=>{const on=+b.dataset.n===n;b.classList.toggle('on',on);if(on)act=b});
   if(act){const top=act.offsetTop,bot=top+act.offsetHeight;if(top<L.scrollTop||bot>L.scrollTop+L.clientHeight)L.scrollTop=Math.max(0,top-L.clientHeight/3)}
-  if(typeof katex==='undefined'){$('#sol').innerHTML=NOKATEX;return}
-  const head=headOf(P);
-  renderIntegral(parse(P.f),P.v,head,`Solving ${SECS[sec].name}: #${n}:`,P.pre,P.methods);
+  if(typeof katex==='undefined'){$('#sol').hidden=false;$('#sol').innerHTML=NOKATEX;return}
+  $('.work').classList.remove('pick');$('#plist').hidden=true;
+  soloShow({P,src:`${SECS[sec].name} #${n}`},'sec',{n});soloTop();
   try{history.replaceState(null,'','#'+SECS[sec].hash+'-'+n)}catch(e){}
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{const t=b.dataset.tab;setTab(t);setHash(t==='prac'||t==='test'||t==='board'?pracHash():t==='own'?'own':SECS[t].hash)}));
@@ -2908,44 +2939,20 @@ function drawTypes(){
   $('#pclear').hidden=!PSEL.size;
   // the formulas for the ticked types, and no others
   $('#typesLab').textContent=BOARDING?'Choose the types to put on the board (one type, or several):':TESTING?'Choose what you want to be tested on (one type, or several):':'Choose what you want to practice (one type, or several):';
-  const F=$('#pforms'),ok=typeof katex!=='undefined';F.innerHTML='';$('#pform').hidden=!PSEL.size||!ok||BOARDING;   // shown for practice and for a test; not needed for the board
-  if(ok)TYPES.filter(t=>PSEL.has(t.n)).forEach(t=>t.forms.forEach(id=>{const b=formulaBox({id});b.dataset.t=t.n;F.appendChild(b)}));   // data-t: the type's colour
+  $('#plev').hidden=BOARDING||!PSEL.size;drawLevel();   // Easy / Medium / Hard: Practice only
 }
 $('#pclear').addEventListener('click',()=>{PSEL.clear();BASIC=POLY=false;saveTypes();setHash(pracHash());drawTypes();refreshTypes()});
 function buildPractice(){
-  const L=$('#plist');L.innerHTML='';L.scrollTop=0;PLIST=[];
-  $('#sol').innerHTML='';$('#pcount').textContent='';
-  if(typeof katex==='undefined'){L.hidden=true;$('#sol').innerHTML=NOKATEX;return}
+  $('#plist').hidden=true;$('#sol').innerHTML='';$('#pcount').textContent='';
+  if(typeof katex==='undefined'){soloOff();$('#sol').innerHTML=NOKATEX;return}
   if(!PSEL.size){
-    L.hidden=true;
-    $('#sol').innerHTML='<div class="placeholder"><b>Nothing is chosen yet.</b><span>Tick one type to practice just that type, or tick several to mix them. A problem is listed only when every part of it uses a type you ticked.</span></div>';
+    soloOff();
+    $('#sol').innerHTML='<div class="placeholder"><b>Nothing is chosen yet.</b><span>Tick one type to practice just that type, or tick several to mix them. You get one problem at a time, with room to write, \u201cGuide me\u201d to tap through the steps, and the solution when you want it.</span></div>';
     return;
   }
-  pool().forEach(q=>{
-    const ways=q.ways.filter(w=>fitsQ(q,w));if(!ways.length)return;
-    const h=homeQ(q,ways[0].units);
-    PLIST.push({q,ways,h,sub:h===7?(ways[0].units[0].lvl||'simple'):''});
-  });
-  // one group for each type, in teaching order (parts: simple, more than once, tabular); sums that mix types come last
-  const rank=o=>(o.h||99)*10+Math.max(0,Object.keys(SUBNAME).indexOf(o.sub));
-  const work=o=>basicOn()&&o.h===1?(isBasicQ(o.q)?basicD(o.q):50):0;   // Basic only: the power-rule problems go from easy to hard (with Poly too: the substitutions after them)
-  PLIST=PLIST.map((o,i)=>[o,i]).sort((a,b)=>rank(a[0])-rank(b[0])||work(a[0])-work(b[0])||a[1]-b[1]).map(a=>a[0]);
-  if(basicOn())PLIST=spreadEP(PLIST.filter(o=>o.h===1),o=>o.q).concat(PLIST.filter(o=>o.h!==1));   // e and π: not one after another
-  L.hidden=false;let last=null;
-  PLIST.forEach((o,i)=>{
-    const g=o.h+'|'+o.sub;
-    if(g!==last){
-      last=g;const t=TYPES.find(t=>t.n===o.h);
-      L.insertAdjacentHTML('beforeend',`<div class="plabel">${esc(t?`${t.n} · ${t.name}`+(o.sub?': '+SUBNAME[o.sub]:''):'Mixed types in one integral')}</div>`);
-    }
-    const P=o.q.P,b=document.createElement('button');b.type='button';b.className='pitem';b.dataset.n=i;
-    b.innerHTML=`<span class="pn">${i+1}.</span><span class="pm"></span>`+(o.ways.length>1?`<span class="pmeth">${o.ways.length} methods</span>`:'');
-    try{katex.render(headOf(P),b.querySelector('.pm'),KIN)}catch(e){b.querySelector('.pm').textContent=P.f}
-    b.addEventListener('click',()=>{showPractice(i);if(window.innerWidth<=820)$('#sol').scrollIntoView({behavior:'smooth',block:'start'})});
-    L.appendChild(b);
-  });
-  $('#pcount').textContent=`${PLIST.length} problem${PLIST.length===1?'':'s'}`;
-  $('#sol').innerHTML='<div class="solhint">Pick a problem from the list. Work it out on paper, then check your steps one at a time.</div>';
+  TSCORE={done:0,clean:0};SOLOSEEN=new Set();SOLON=0;
+  if(!boardFits().length){soloOff();showPracScore();$('#sol').innerHTML='<div class="placeholder"><b>No problems fit this choice.</b></div>';return}
+  soloShow(soloPick(),'prac');showPracScore();
 }
 function showPractice(i){
   const o=PLIST[i];if(!o)return;
@@ -3118,6 +3125,7 @@ function quizCard(q,o){
   }
   // the formulas to choose from: the ones for the ticked types (type 1 always; type 3 can land on trig or ln), plus this problem's own
   const offer=new Set(TFORMS[1]);
+  if(o.allForms)[2,4,5,6].forEach(t=>TFORMS[t].forEach(f=>offer.add(f)));   // no types ticked for it (a section, your own): every formula
   [...PSEL].forEach(t=>(TFORMS[t]||[]).forEach(f=>offer.add(f)));
   if(PSEL.has(3))[2,5].forEach(t=>TFORMS[t].forEach(f=>offer.add(f)));
   alive.forEach(k=>k.forEach(p=>offer.add(p.fid)));
@@ -3239,6 +3247,7 @@ function quizCard(q,o){
   const foot=document.createElement('div');foot.className='tfoot';
   const finish=()=>{
     reset();
+    if(o.onDone)o.onDone(clean);
     if(o.test){
       TSCORE.done++;if(clean)TSCORE.clean++;showScore();
       card.querySelector('.tskip').hidden=true;   // done: "Next question" takes over, at the foot
@@ -3978,7 +3987,8 @@ function buildCol(q,i,place){
       '<button type="button" class="bcb bcp" title="A different problem for this student">New Problem</button><button type="button" class="bcb bcn" hidden>New Student?</button></div><span class="bn" aria-hidden="true"></span><span class="bqm"></span></div>'+
       '<div class="bwork"><div class="bsteps" hidden></div><div class="bguide" hidden><div class="bgin"></div></div>'+
       '<div class="bmode" role="radiogroup" aria-label="How to work this one"><button type="button" role="radio" class="bmd" data-m="free" aria-checked="true">On my own</button>'+
-      '<button type="button" role="radio" class="bmd" data-m="guide" aria-checked="false">Guide me</button></div></div></div>'+
+      '<button type="button" role="radio" class="bmd" data-m="guide" aria-checked="false">Guide me</button></div>'+
+      '<button type="button" class="bfx" aria-pressed="false" title="The integration formulas"><b>\u222b</b>Formulas</button><div class="bfp" hidden></div></div></div>'+
       '<div class="bans"><div class="bansin"><span class="bwait">Answer</span></div><div class="btools">'+
       `<button type="button" class="bkt" aria-pressed="false" aria-label="Pen tools" title="Pen tools: colours, sizes, eraser" hidden>${PENICON.pen}</button>`+
       '<button type="button" class="btool" data-a="steps" aria-pressed="false" hidden>Steps</button>'+
@@ -3994,6 +4004,21 @@ function buildCol(q,i,place){
     // the worked solution is made now and kept out of sight; its last line is the answer for the bottom row
     const steps=col.querySelector('.bsteps');
     try{addSolution(steps,m&&m.f?parse(m.f):parse(P.f),P.v,(m&&m.pre)||P.pre,m?m.u:undefined)}catch(e){steps.textContent='The solution could not be made for this one.'}
+    // one student, a problem with several methods: the others under Steps too, after an OR (the answer box shows method 1)
+    if(SOLO&&P.methods&&P.methods.length>1)try{
+      const hd=k=>{
+        const mm=P.methods[k],h=document.createElement('div');h.className='solhead';
+        h.innerHTML=`Method ${k+1}: <span class="mu"></span>`+(mm.note?`<span class="mnote">${esc(mm.note)}</span>`:'');
+        CURV=P.v;katex.render(`u = ${tx(parse(mm.u))}`,h.querySelector('.mu'),KIN);return h;
+      };
+      steps.insertBefore(hd(0),steps.firstChild);
+      const more=document.createElement('div');more.className='bmore';
+      P.methods.slice(1).forEach((mm,j)=>{
+        more.insertAdjacentHTML('beforeend','<div class="ordiv" role="separator"><span>OR</span></div>');
+        more.appendChild(hd(j+1));addSolution(more,mm.f?parse(mm.f):parse(P.f),P.v,mm.pre,mm.u);
+      });
+      steps.appendChild(more);
+    }catch(e){}
     place(col);
     const ink=inkOn(col.querySelector('canvas'),PENCOL[BINKC[i]],BPEN[i]);BINK[i]=ink;
     col.querySelector('.bpens').style.setProperty('--pen',PENCOL[i]);
@@ -4002,6 +4027,7 @@ function buildCol(q,i,place){
       if(kt){kt.setAttribute('aria-pressed',String(col.querySelector('.bkit').classList.toggle('open')));return}   // the pen tools, out or away, while the answer shows
       const b=e.target.closest('.btool');if(!b)return;
       const on=steps.hidden;steps.hidden=!on;b.setAttribute('aria-pressed',String(on));
+      if(on&&SOLO&&!steps.dataset.paced)paceSteps(steps);   // one student: the steps come up one at a time
       if(on)steps.querySelectorAll('.eqin').forEach(layoutBrackets);
     });
     // this student's tools: write, the eraser, or the bin (everything in this section)
@@ -4039,7 +4065,7 @@ function buildCol(q,i,place){
     // this column's own buttons: show (or hide) its solution; a new problem for the same student, at any time; and,
     // once the solution shows, a new student with a new problem
     col.querySelector('.bcs').addEventListener('click',()=>{colDraw(col,!col.querySelector('.bans').classList.contains('on'));boardFit();boardSync()});
-    col.querySelector('.bcp').addEventListener('click',()=>boardSwapCol(i,true));
+    col.querySelector('.bcp').addEventListener('click',()=>SOLO?soloNext():boardSwapCol(i,true));
     col.querySelector('.bcn').addEventListener('click',()=>boardSwapCol(i));
     // how this student works it: "On my own" (writing), or "Guide me": the steps of Test yourself, tapped through in the
     // writing space (the pen still writes everywhere but on the buttons). Every new problem starts on "On my own".
@@ -4052,7 +4078,8 @@ function buildCol(q,i,place){
       guide.hidden=m!=='guide';
       if(m!=='guide')return;
       if(!gin.firstChild){
-        gin.appendChild(quizCard(q,{pad:true,onChange:()=>guideFit(col,true),onMiss:()=>{(BMISS[i]||(BMISS[i]={n:0,on:true})).n++;drawMiss(i)}}));
+        gin.appendChild(quizCard(q,{pad:true,onChange:()=>guideFit(col,true),onMiss:()=>{(BMISS[i]||(BMISS[i]={n:0,on:true})).n++;drawMiss(i)},
+          allForms:!!SOLO&&SOLO.kind!=='prac',onDone:SOLO&&SOLO.kind==='prac'?c=>{TSCORE.done++;if(c)TSCORE.clean++;showPracScore()}:null}));
         if(window.ResizeObserver)new ResizeObserver(()=>guideFit(col)).observe(gin);
       }
       guideFit(col,true);
@@ -4065,6 +4092,11 @@ function buildCol(q,i,place){
       if(mode==='guide'){(BMISS[i]||(BMISS[i]={n:0,on:false})).on=true;drawMiss(i)}   // the count shows from the first use, at 0
     });
     drawMode();
+    // the formulas: the button at the top right of the writing space shows them under it, and puts them away again
+    const fx=col.querySelector('.bfx'),fp=col.querySelector('.bfp');
+    const drawFx=()=>{const on=!!FXON[i];fx.setAttribute('aria-pressed',String(on));fp.hidden=!on;if(on&&!fp.firstChild)fillFormulas(fp)};
+    fx.addEventListener('click',()=>{FXON[i]=!FXON[i];drawFx()});
+    drawFx();
 }
 // "Guide me": the steps are sized to the column, and made a little smaller when they would not all show. If they still
 // do not fit, the space scrolls (and is then not for writing: the strip above and the answer section still are).
@@ -4115,9 +4147,9 @@ function colDraw(col,on){
     // condensed: the method in one line, then the answer (the algebra in between is under "Steps")
     //   u-substitution: the balanced line with u and du marked, and its formula (after the identity line, if it was rewritten)
     //   by parts / partial fractions: the method's name and its setup box (u, dv, du, v; the table; A and B)
-    const tops=sel=>[...steps.querySelectorAll(sel)].filter(e=>!e.closest('.subsol')&&(sel==='.side'||!e.closest('.side')));
+    const tops=sel=>[...steps.querySelectorAll(sel)].filter(e=>!e.closest('.subsol')&&!e.closest('.bmore')&&(sel==='.side'||!e.closest('.side')));
     const copy=el=>{   // a copy that layoutBrackets can draw on again
-      const c=el.cloneNode(true);c.querySelectorAll('.ubr,.ulab,.fbox.under').forEach(n=>n.remove());
+      const c=el.cloneNode(true);c.hidden=false;c.querySelectorAll('.ubr,.ulab,.fbox.under').forEach(n=>n.remove());   // (Steps may have it hidden for now)
       // a sum: its formulas go in one row under the line (in the full steps each sits under its own term, which needs more room)
       const forms=[...el.querySelectorAll('.eqin')].map(x=>x._forms).find(Boolean);
       if(forms&&c.classList.contains('key')){
@@ -4148,16 +4180,16 @@ let BSTAG=false,BCOLQ=[];
 // the problem in front of them: a new problem starts it at 0 again, and a new student starts without one.
 let BMISS=[];
 function drawMiss(i){
-  const nb=document.querySelectorAll('#bnamerow .bname')[i];if(!nb)return;
+  const nb=SOLO?document.querySelector('#bcols .bcbar'):document.querySelectorAll('#bnamerow .bname')[i];if(!nb)return;   // one student: beside the column's buttons
   let d=nb.querySelector('.bmiss');const m=BMISS[i];
   if(!m||!m.on){if(d)d.remove();return}
-  if(!d){d=document.createElement('span');d.className='bmiss';d.setAttribute('role','status');const w=nb.querySelector('.bnw');if(w)w.insertBefore(d,w.firstChild);else nb.appendChild(d)}
+  if(!d){d=document.createElement('span');d.className='bmiss';d.setAttribute('role','status');const w=SOLO?null:nb.querySelector('.bnw');if(w)w.insertBefore(d,w.firstChild);else if(SOLO)nb.insertBefore(d,nb.firstChild);else nb.appendChild(d)}
   d.textContent=m.n;d.title=`${m.n} miss${m.n===1?'':'es'} with "Guide me"`;d.setAttribute('aria-label',d.title);
 }
 // the buttons that depend on what is showing: the top bar's two, and each column's
 function boardSync(){
   const cols=[...document.querySelectorAll('#bcols .bcol')],on=cols.map(c=>c.querySelector('.bans').classList.contains('on'));
-  const all=cols.length>0&&on.every(Boolean),picking=BCLASS&&rosterOf(BCLASS).length>0;
+  const all=cols.length>0&&on.every(Boolean),picking=!SOLO&&BCLASS&&rosterOf(BCLASS).length>0;
   const b=$('#bshow');b.setAttribute('aria-pressed',String(all));b.textContent=all?'Hide All Solutions':'Show All Solutions';
   const nb=$('#bnew');nb.disabled=BSTAG&&!all;nb.title=nb.disabled?'Comes back when every solution is showing':'';
   cols.forEach((c,i)=>{
@@ -4226,6 +4258,126 @@ $('#bnew').addEventListener('click',boardSet);
 $('#bclear').addEventListener('click',()=>BINK.forEach(k=>k.clear()));
 $('#bexit').addEventListener('click',()=>{goFull(false);$('#board').hidden=true;document.body.style.overflow='';$('#bcols').innerHTML='';BINK=[];BNOW=[];BKEEP=[];BMISS=[];document.querySelectorAll('#bnamerow .bmiss').forEach(d=>d.remove());drawClass()});
 
+/* ----- ONE STUDENT, INSIDE THE PAGE: Practice (the ticked types), a problem from Section 7.2 or the extra problems, or
+   the student's own integral. It is the class board itself with one column, moved into the page while it is in use, so
+   it has what the board has: room to write, the pen tools, "Guide me", the solution, Steps and the formulas. ----- */
+let SOLO=null;   // {kind: 'prac' | 'sec' | 'own', n: the problem's number in its section}
+let FXON=[];     // by column: the formulas are showing (they stay out for the next problem)
+let SOLOSEEN=new Set(),SOLON=0,SOLOQ=null;   // Practice: the problems given so far (none twice until all have been), how many, the one up now
+let SLEVEL=(v=>['e','m','h','any'].includes(v)?v:'any')(lsGet('winston.level','any'));   // Practice: Easy, Medium, Hard or Mixed
+function soloShow(q,kind,extra){
+  const host=$('#solohost'),bd=$('#board'),cols=$('#bcols');
+  SOLO=Object.assign({kind},extra||{});SOLOQ=q;
+  host.hidden=false;$('#sol').hidden=true;
+  if(bd.parentElement!==host)host.appendChild(bd);
+  bd.classList.add('solo');bd.hidden=false;
+  cols.innerHTML='';cols.dataset.n=1;BINK=[];BCOLQ=[];BMISS=[];BNOW=[];BKEEP=[];BSTAG=false;
+  buildCol(q,0,col=>cols.appendChild(col));
+  if(SOLO.n!==undefined){const bn=cols.querySelector('.bn');bn.textContent=SOLO.n+'.';bn.classList.add('on')}
+  boardShow(false);
+}
+function soloOff(){
+  const bd=$('#board');
+  $('#solohost').hidden=true;$('#sol').hidden=false;
+  if(!bd.classList.contains('solo'))return;
+  SOLO=null;bd.classList.remove('solo');bd.hidden=true;$('main').after(bd);   // back where the class board lives
+  $('#bcols').innerHTML='';BINK=[];BCOLQ=[];BMISS=[];
+}
+const soloTop=()=>{const h=$('#solohost'),r=h.getBoundingClientRect();if(r.top<0||r.top>window.innerHeight*.35)h.scrollIntoView({behavior:'smooth',block:'start'})};
+// "New Problem": Practice gives another; a section goes back to its list; your own integral goes back to the box
+function soloNext(){
+  if(!SOLO)return;
+  if(SOLO.kind==='prac'){const q=soloPick();if(q)soloShow(q,'prac')}
+  else if(SOLO.kind==='sec'){secPicking();setHash(SECS[SEC].hash);const a=$('#plist .pitem.on');if(a)a.scrollIntoView({block:'nearest'});else $('.work').scrollIntoView({block:'start'})}
+  else{soloOff();$('#own').hidden=false;$('#preview').innerHTML='';$('#inp').focus();$('#inp').select()}
+}
+// How much work a problem is, for Easy / Medium / Hard: what u is (x itself, a line, a polynomial, a function) and how
+// long, a constant to balance, a root or a quotient to rewrite, a rewrite first (an identity, multiplying out), and
+// how many terms. By parts and partial fractions go by their kind.
+function workOf(q){
+  if(q.WK!==undefined)return q.WK;
+  let w=3;
+  try{
+    const T=testKeys(q),Q=T?null:quizKeys(q);
+    if(q.P.b)w=basicD(q)*.6;
+    else if(T)w=diffOf(q)+(T[0].length-1)*.5;
+    else if(Q)w=2+Q[0].length*.5+(Q[0].rew?Q[0].rew.length*.5:0);
+    else w={simple:4,rep:6,tab:7}[(q.ways[0].units[0]||{}).lvl]||5;
+  }catch(e){}
+  return q.WK=w;
+}
+// the problems of the ticked types at the chosen level: lined up by work, in three parts (problems with the same work stay together)
+function levelList(all){
+  if(SLEVEL==='any'||all.length<3)return all;
+  const at=new Map(pool().map((q,i)=>[q,i])),s=all.slice().sort((a,b)=>workOf(a)-workOf(b)||at.get(a)-at.get(b)),n=s.length;
+  const cut=k=>{let c=k;while(c>0&&c<n&&workOf(s[c])===workOf(s[c-1]))c++;return c<n?c:k};
+  let a=cut(Math.round(n/3)),b=cut(Math.round(2*n/3));
+  if(!(a>0&&a<b&&b<n)){a=Math.round(n/3);b=Math.round(2*n/3)}
+  const out=SLEVEL==='e'?s.slice(0,a):SLEVEL==='m'?s.slice(a,b):s.slice(b);
+  return out.length?out:all;
+}
+function soloPick(){
+  const all=levelList(boardFits());if(!all.length)return null;
+  let fresh=all.filter(q=>!SOLOSEEN.has(q)&&q!==SOLOQ);
+  if(!fresh.length){SOLOSEEN=new Set();fresh=all.filter(q=>q!==SOLOQ);if(!fresh.length)fresh=all}
+  let q;
+  if(SLEVEL==='any'&&basicOn()&&all.every(x=>homeQ(x,x.ways[0].units)===1)){   // Basic only, Mixed: from easy to hard, as on the board
+    const lv=x=>isBasicQ(x)?basicD(x):20+diffOf(x),line=all.slice().sort((a,b)=>lv(a)-lv(b));
+    const at=Math.min(1,SOLON/24)*(line.length-1);
+    const near=fresh.slice().sort((a,b)=>Math.abs(line.indexOf(a)-at)-Math.abs(line.indexOf(b)-at));
+    q=near[Math.floor(Math.random()*Math.min(4,near.length))];
+  }else q=fresh[Math.floor(Math.random()*fresh.length)];
+  SOLOSEEN.add(q);SOLON++;return q;
+}
+function showPracScore(){
+  const all=boardFits(),n=levelList(all).length,lv={e:'easy',m:'medium',h:'hard'}[SLEVEL];
+  $('#pcount').textContent=(lv?`${n} ${lv} problem${n===1?'':'s'} (of ${all.length})`:`${all.length} problem${all.length===1?'':'s'}`)+' to draw from'+
+    (TSCORE.done?` \u00b7 Guide me: ${TSCORE.clean} of ${TSCORE.done} with no misses`:'');
+}
+function drawLevel(){document.querySelectorAll('#plevs .segb').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===SLEVEL)))}
+$('#plevs').addEventListener('click',e=>{
+  const b=e.target.closest('.segb');if(!b)return;
+  SLEVEL=b.dataset.l;lsSet('winston.level',SLEVEL);drawLevel();
+  if(SOLO&&SOLO.kind==='prac'){SOLOSEEN=new Set();SOLON=0;const q=soloPick();if(q)soloShow(q,'prac');showPracScore()}
+});
+// Steps, one student: the worked steps come up one at a time (the first one straight away)
+function paceSteps(host){
+  host.dataset.paced='1';
+  const leaves=[...host.querySelectorAll('.line,.mhead,.solhead,.ordiv,.side,.mneed')].filter(el=>!el.parentElement.closest('.side'));
+  const steps=[];let cur=[];   // a heading comes up together with the step under it
+  leaves.forEach(el=>{cur.push(el);if(!el.matches('.mhead,.solhead,.ordiv')){steps.push(cur);cur=[]}});
+  if(cur.length)steps.push(cur);
+  if(steps.length<2)return;
+  leaves.forEach(el=>{el.hidden=true});
+  host.querySelectorAll('.subsol').forEach(el=>{el.hidden=true});
+  const ctl=document.createElement('div');ctl.className='pctl';
+  ctl.innerHTML='<div class="row"><button type="button" class="btn" data-a="next">Show the next step</button><button type="button" class="btn alt" data-a="all">Show all steps</button><span class="pprog" aria-live="polite"></span></div>';
+  host.appendChild(ctl);
+  let k=0;
+  const show=n=>{
+    for(;k<n&&k<steps.length;k++)steps[k].forEach(el=>{
+      el.hidden=false;
+      for(let p=el.parentElement;p&&p!==host;p=p.parentElement)if(p.classList.contains('subsol'))p.hidden=false;
+    });
+    host.querySelectorAll('.eqin').forEach(layoutBrackets);
+    if(k<steps.length)ctl.querySelector('.pprog').textContent=`Step ${k} of ${steps.length}`;else ctl.remove();
+  };
+  ctl.addEventListener('click',e=>{const a=e.target&&e.target.dataset?e.target.dataset.a:null;if(a==='next')show(k+1);else if(a==='all')show(steps.length)});
+  show(1);
+}
+// the formulas, by type, as on the class formula sheet
+const FXGROUPS=[['Power rule',[18]],['Exponentials',[19,20]],['Natural log',[21]],['Trig',[22,23,24,27,25,26]],['Inverse trig',[29,30,31]],
+  ['Identities',[32,33,34,37,38]],['Integration by parts',[41]],['Partial fractions',['pf']]];
+function fillFormulas(box){
+  if(typeof katex==='undefined'){box.textContent='The formulas need an internet connection the first time.';return}
+  FXGROUPS.forEach(([name,ids])=>{
+    const g=document.createElement('div');g.className='bfg';
+    g.innerHTML=`<div class="bfn">${esc(name)}</div>`;
+    ids.forEach(id=>g.appendChild(formulaBox({id})));
+    box.appendChild(g);
+  });
+}
+
 /* ----- TAPS ON THE CLASS BOARD. A browser only makes a "click" out of one clean tap by the first finger on the screen:
    a tap while another student is writing, a tap that slides a little, or a finger that rests too long makes none. So on
    the board the buttons do not wait for the browser's click: any finger (or pen, or mouse) that goes down on a button
@@ -4260,7 +4412,7 @@ $('#bexit').addEventListener('click',()=>{goFull(false);$('#board').hidden=true;
     if(e.button>0||!e.target||!e.target.closest)return;
     let b=e.target.closest('button'),t=e.target;
     if(!b){
-      if(e.target.closest('.bsteps,.bmenu,.bguide,textarea,input'))return;   // a place that scrolls or takes typing: left alone
+      if(e.target.closest('.bsteps,.bmenu,.bguide,.bfp,textarea,input'))return;   // a place that scrolls or takes typing: left alone
       b=nearest(e.clientX,e.clientY);t=b;
       if(b){e.stopPropagation();e.preventDefault()}   // just beside a button: it is the button, and no line starts
     }

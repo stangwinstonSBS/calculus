@@ -48,6 +48,13 @@ h1{margin:0 0 6px;font-size:clamp(26px,4vw,36px);line-height:1.15;color:var(--na
 .upd{flex:none;align-self:center;margin-left:auto;border:0;border-radius:999px;background:var(--gold);color:#1d1a0c;
   font:inherit;font-size:14px;font-weight:700;padding:6px 14px;white-space:nowrap;cursor:pointer}
 .upd:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* the reminder under the bar: a copy on the device is older than the one on the web */
+.updbar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;background:#fff6d6;
+  border-bottom:1px solid #e8d48a;color:#3a3008;font-size:15px}
+.updbar p{margin:0;flex:1 1 18rem}
+.updbar .ubtn{flex:none;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:700;padding:8px 16px;cursor:pointer}
+.updbar .ulater{flex:none;border:0;background:none;color:#6b5d20;font:inherit;font-size:14px;text-decoration:underline;padding:4px 0;cursor:pointer}
+.updbar button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 /* install: a button where the browser can do it, a line of directions on Apple devices */
 .install{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 26px;padding:14px 16px;background:var(--card);
   border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;max-width:60ch}
@@ -76,6 +83,11 @@ h1{margin:0 0 6px;font-size:clamp(26px,4vw,36px);line-height:1.15;color:var(--na
   <nav id="tabs" aria-label="Calculus apps"></nav>
   <button type="button" class="upd" id="upd" hidden title="A newer version of this page has been fetched. Reloading starts every app afresh.">New version<span class="more"> ready · tap to reload</span></button>
 </header>
+<div class="updbar" id="updbar" role="status" hidden>
+  <p><b>This page has been updated.</b> Tap Update to get the newest version (it takes a second; anything written on a board is cleared).</p>
+  <button type="button" class="ubtn" id="updgo">Update</button>
+  <button type="button" class="ulater" id="updlater">Later</button>
+</div>
 
 <main id="home">
   <div class="wrap">
@@ -169,15 +181,20 @@ h1{margin:0 0 6px;font-size:clamp(26px,4vw,36px);line-height:1.15;color:var(--na
    something: without the tap, the new version starts the next time the page is opened afresh. ----- */
 (function(){
   if (!('serviceWorker' in navigator)) return;
-  var btn = document.getElementById('upd'), waiting = null, going = false;
+  var btn = document.getElementById('upd'), bar = document.getElementById('updbar'), waiting = null, going = false;
+  // the reminder: a banner under the bar, and the pill in the bar. "Later" puts the banner away (the pill stays); it
+  // comes back the next time the page is opened while the update is still waiting.
   function ready(w){
     if (!w || !navigator.serviceWorker.controller) return;   // the first visit is not an update
-    waiting = w; btn.hidden = false;
+    waiting = w; btn.hidden = false; bar.hidden = false;
   }
-  btn.addEventListener('click', function(){
+  function go(){
     if (!waiting) return;
-    going = true; btn.disabled = true; waiting.postMessage('skipWaiting');
-  });
+    going = true; btn.disabled = true; document.getElementById('updgo').disabled = true; waiting.postMessage('skipWaiting');
+  }
+  btn.addEventListener('click', go);
+  document.getElementById('updgo').addEventListener('click', go);
+  document.getElementById('updlater').addEventListener('click', function(){ bar.hidden = true; });
   navigator.serviceWorker.addEventListener('controllerchange', function(){
     if (going) { going = false; location.reload(); }
   });
@@ -189,6 +206,8 @@ h1{margin:0 0 6px;font-size:clamp(26px,4vw,36px);line-height:1.15;color:var(--na
     });
     // a page left open (the board, a pinned tab): look for a new version whenever it comes back into view
     document.addEventListener('visibilitychange', function(){ if (!document.hidden) reg.update().catch(function(){}); });
+    // and every half hour while it stays open
+    setInterval(function(){ if (!document.hidden) reg.update().catch(function(){}); }, 30 * 60 * 1000);
   }).catch(function(){});
 })();
 
