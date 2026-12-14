@@ -308,6 +308,8 @@
   .bfn{flex-basis:100%;font-weight:700;font-size:.72em;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
   .bfp .fbox{margin:0;box-shadow:none;padding:4px 10px;border-radius:10px}
   .bsteps:not([hidden])~.bfx,.bsteps:not([hidden])~.bfp{display:none}
+  .bfp button.bft{cursor:pointer;font:inherit;color:#1a1a1a}
+  .bfp .bfback{display:block;margin:0 0 8px;border:1.5px solid #c7cdd9;background:#fff;border-radius:999px;padding:4px 12px;font:inherit;font-weight:600;font-size:.85em;color:var(--ink);cursor:pointer}
   /* Section 7.2 and the extra problems: the list across the page until a problem is picked */
   .work.pick #plist{flex:1 1 auto;width:auto;max-height:none;position:static;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:2px 8px}
   .work.pick #plist[hidden]{display:none}
@@ -1370,17 +1372,46 @@ function ratio(R,Bp,v){
     }
     if(got<3)return null;
   }
-  return toFrac(val);
+  const fr=toFrac(val);if(fr)return fr;
+  // d/dx a^x brings ln a into du (u = 1 - 3^x, du = -3^x ln 3 dx): then the constant is a fraction over ln a
+  const bases=[];
+  (function walk(e){
+    if(!e||typeof e!=='object')return;
+    if(Array.isArray(e)){e.forEach(walk);return}
+    if(e.t==='pow'&&strip(e.a).t==='num'&&!isConst(e.b)){const a=strip(e.a);if(a.n>0&&!(a.n===1&&a.d===1)&&!bases.some(b=>key(b)===key(a)))bases.push(a)}
+    walk(e.a);walk(e.b);
+  })(Bp);
+  for(const a of bases){const t=toFrac(val*Math.log(a.n/a.d));if(t)return simp(Mul(t,Pow(Fn('ln',a),N(-1))))}
+  return null;
 }
 function arcBase(b,e){
   if(b.t!=='add'||b.a.length!==2)return null;
-  const i=b.a.findIndex(t=>isNum(strip(t),1));if(i<0)return null;
-  let o=strip(b.a[1-i]),neg=false;
+  const i=b.a.findIndex(t=>isNum(strip(t),1));
+  if(i>=0){
+    let o=strip(b.a[1-i]),neg=false;
+    if(o.t==='neg'){neg=true;o=strip(o.a)}
+    else if(o.t==='mul'&&o.a.length===2&&isNum(o.a[0],-1)){neg=true;o=strip(o.a[1])}
+    if(o.t==='pow'&&isNum(strip(o.b),2)){
+      if(!neg&&isNum(e,-1))return{form:'atan',B:strip(o.a)};
+      if(neg&&isNum(e,-1,2))return{form:'asin',B:strip(o.a)};
+      return null;
+    }
+  }
+  // a^2 + u^2 and a^2 - u^2 when u is not x or a line (those go to invTrigSub, which shows a^2 and completes the square):
+  // 2 + x^4 = (sqrt 2)^2 + (x^2)^2,  4 - cos^2 5x = 2^2 - (cos 5x)^2,  2 - ln^2 x = (sqrt 2)^2 - (ln x)^2
+  const j=b.a.findIndex(t=>strip(t).t==='num');if(j<0)return null;
+  const K=strip(b.a[j]);if(K.n<=0)return null;
+  let o=strip(b.a[1-j]),neg=false,A=N(1);
   if(o.t==='neg'){neg=true;o=strip(o.a)}
-  else if(o.t==='mul'&&o.a.length===2&&isNum(o.a[0],-1)){neg=true;o=strip(o.a[1])}
-  if(o.t!=='pow'||!isNum(strip(o.b),2))return null;
-  if(!neg&&isNum(e,-1))return{form:'atan',B:strip(o.a)};
-  if(neg&&isNum(e,-1,2))return{form:'asin',B:strip(o.a)};
+  if(o.t==='mul'&&o.a.length===2&&strip(o.a[0]).t==='num'){A=strip(o.a[0]);o=strip(o.a[1]);if(A.n<0){neg=!neg;A=N(-A.n,A.d)}}
+  if(o.t!=='pow')return null;
+  const pw=strip(o.b);if(pw.t!=='num'||pw.d!==1||pw.n<2||pw.n%2)return null;
+  const W=pw.n===2?strip(o.a):Pow(strip(o.a),N(pw.n/2));
+  if(isConst(W)||pdeg(W)===1||pdeg(W)===0)return null;
+  const sA=ratRoot(A,2);if(!sA)return null;
+  const B=isNum(sA,1)?W:Mul(sA,W),a=aOf(K);
+  if(!neg&&isNum(e,-1))return{form:'atanA',B,a};
+  if(neg&&isNum(e,-1,2))return{form:'asinA',B,a};
   return null;
 }
 let FORCEU=null;   // key of a required u (for showing several methods of one problem)
@@ -1395,7 +1426,7 @@ function findSub(fs,v){
     if(b.t==='fn'&&isNum(f.e,2)&&(b.name==='sec'||b.name==='csc'))C.push({p:1,form:b.name+'2',w:b.a,R:rest(i),sk:[i]});
     if(b.t==='fn'&&isNum(f.e,1)&&(b.name==='sin'||b.name==='cos'))C.push({p:2,form:b.name,w:b.a,R:rest(i),sk:[i]});
     if(b.t==='pow'&&isNum(f.e,1)&&isConst(b.a)&&!isConst(b.b))C.push({p:3,form:isE(b.a)?'exp':'aexp',a:strip(b.a),w:b.b,R:rest(i),sk:[i]});
-    const at=arcBase(b,f.e);if(at)C.push({p:4,form:at.form,w:at.B,R:rest(i),sk:[i]});
+    const at=arcBase(b,f.e);if(at)C.push({p:4,form:at.form,w:at.B,...(at.a?{a:at.a}:{}),R:rest(i),sk:[i]});
     if(!isConst(b))C.push({p:isNum(f.e,1)?6:5,form:'pow',w:b,n:f.e,R:rest(i),sk:[i]});
     // last resort: lend one or two copies of the base to du, e.g. csc^2 cot = (csc)^1 · csc cot, sec^(1/2) tan = (sec)^(-1/2) · sec tan
     if(!isConst(b))[1,-1,2,-2].forEach(j=>{if(!isNum(f.e,j))C.push({p:7,form:'pow',w:b,n:qadd(f.e,N(-j)),j,R:Mul(rest(i),Pow(b,N(j))),sk:[i]})});
@@ -1486,6 +1517,13 @@ function invTrigSub(fs,v){
     const a=aOf(neg(C));
     lines.push(`${tx(x)}^{-1}\\left(${tx(x)}^{2} - ${a.sq}\\right)^{-1/2}`);
     return{cMul:N(1),lines,sub:{form:'asecA',w:x,a,k:N(1),rf:[],sk:[]}};
+  }
+  // the same with u = s x (s a whole number or a fraction): x^-1 = s (s x)^-1, and du = s dx
+  if(isNum(qf.e,-1,2)&&others.length===1&&isVar(others[0].b)&&isNum(others[0].e,-1)&&A.n>0&&!isNum(A,1)&&Bc.n===0&&C.n<0){
+    const s=ratRoot(A,2);if(!s)return null;
+    const a=aOf(neg(C)),U=lin(s,N(0));
+    lines.push(`\\left(${tx(U)}\\right)^{-1}\\left(${sqT(U)} - ${a.sq}\\right)^{-1/2}`);
+    return{cMul:s,lines,sub:{form:'asecA',w:U,a,k:inv(s),rf:[],sk:[]}};
   }
   return null;
 }
@@ -1586,7 +1624,7 @@ function solveTerm(T,v){
     case 'asin':outer=`\\left(1 - ${upw(2)}\\right)^{-1/2}`;break;
     case 'atanA':outer=`\\left(${sub.a.sq} + ${upw(2)}\\right)^{-1}`;break;
     case 'asinA':outer=`\\left(${sub.a.sq} - ${upw(2)}\\right)^{-1/2}`;break;
-    case 'asecA':outer=`{${ub(Bt)}}^{-1}\\left({${ub(Bt)}}^{2} - ${sub.a.sq}\\right)^{-1/2}`;break;
+    case 'asecA':outer=`${upw('-1')}\\left(${upw(2)} - ${sub.a.sq}\\right)^{-1/2}`;break;
   }
   // du = (balancing constant) x (the rest of the integrand, as written) dx.
   // The constant put in is bright; the same color marks its echo, 1/constant, outside the integral.
@@ -1713,7 +1751,26 @@ function rewriteTerm(T,terms,v){
   const F=flat(T),fs=F.fs,c=F.c;
   if(!fs.length)return null;
   // a polynomial like (x^2 + 1)^2 or x(x + 1)^3: multiply it out
-  if(fs.every(f=>isPolyF(f)&&f.e.n>0)){const p=polyOf(T);return p?{pieces:termsOf(polyAst(p))}:null}
+  if(fs.every(f=>isPolyF(f)&&f.e.n>0)){
+    // (a constant in front or underneath, like (2x^2 - 3)^2 / 4, goes into each term)
+    const p=polyOf(T)||(c.t==='num'?(q=>q&&q.map(x=>qmul(x,c)))(polyOf(prodAst(fs))):null);
+    return p?{pieces:termsOf(polyAst(p))}:null;
+  }
+  // an odd power of sin or cos, alone: keep one for du, change the rest with sin^2 + cos^2 = 1 (#32), multiply out
+  //   sin^3 m = sin^2 m · sin m = (1 - cos^2 m) sin m = sin m - cos^2 m sin m
+  if(fs.length===1&&fs[0].e.d===1&&fs[0].e.n>=3&&fs[0].e.n%2===1&&fs[0].b.t==='fn'&&(fs[0].b.name==='sin'||fs[0].b.name==='cos')){
+    const nm=fs[0].b.name,w=fs[0].b.a,o=nm==='sin'?'cos':'sin',n=fs[0].e.n,h=(n-1)/2,dv=`\\,d${vTex(v)}`;
+    const one=Fn(nm,w),sq=k=>Pow(Fn(o,w),N(2*k),true);
+    let bin=1;const pieces=[];
+    for(let j=0;j<=h;j++){
+      const cf=simp(Mul(c,N((j%2?-1:1)*bin)));
+      pieces.push(scaleBy(cf,j===0?one:Mul(sq(j),one)));
+      bin=bin*(h-j)/(j+1);
+    }
+    const lines=[`${cT(c)}\\int ${tx(Pow(Fn(nm,w),N(n-1),true))} \\cdot ${tx(one)}${dv}`,
+      `${cT(c)}\\int \\left(1 - ${tx(sq(1))}\\right)${h>1?`^{${h}}`:''} ${tx(one)}${dv}`];
+    return{pieces,lines,idn:32};
+  }
   // one trig function squared, alone: a Pythagorean identity (#32-34) or a half-angle formula (#37, #38)
   if(fs.length===1&&isNum(fs[0].e,2)&&fs[0].b.t==='fn'&&['sin','cos','tan','cot'].includes(fs[0].b.name)){
     const nm=fs[0].b.name,w=fs[0].b.a,others=terms.filter(t=>t!==T);
@@ -4351,6 +4408,14 @@ function workOf(q){
     else if(Q)w=2+Q[0].length*.5+(Q[0].rew?Q[0].rew.length*.5:0);
     else w={simple:4,rep:6,tab:7}[(q.ways[0].units[0]||{}).lvl]||5;
   }catch(e){}
+  // inverse trig is never easy: medium at least, and more when u is not x itself or a is not 1 (or the square is completed)
+  try{
+    if(q.ways[0].units.some(u=>u.F.includes(6))){
+      const r=solveIntegral(parse(q.P.f),q.P.v,q.P.pre);let x=0;
+      (r.parts||[]).forEach(p=>{if(p.fid>=29&&p.fid<=31)x=Math.max(x,(p.u&&strip(p.u).t==='sym'?0:1.5)+(p.kAlt||(p.pre&&p.pre.length>1)?1:0))});
+      w=Math.max(w,2.5+x);
+    }
+  }catch(e){}
   return q.WK=w;
 }
 // the problems of the ticked types at the chosen level: lined up by work, in three parts (problems with the same work stay together)
@@ -4415,13 +4480,29 @@ function paceSteps(host){
 // the formulas, by type, as on the class formula sheet
 const FXGROUPS=[['Power rule',[18]],['Exponentials',[19,20]],['Natural log',[21]],['Trig',[22,23,24,27,25,26]],['Inverse trig',[29,30,31]],
   ['Identities',[32,33,34,37,38]],['Integration by parts',[41]],['Partial fractions',['pf']]];
+// On the class board only the formulas of the types being practised show. The six trig formulas are one button,
+// "∫ trig(u) du": a tap on it shows just those six (and a way back), so the list stays short.
+const FXNAME={1:'Power rule',2:'Trig',3:'Identities',4:'Exponentials',5:'Natural log',6:'Inverse trig',7:'Integration by parts',8:'Partial fractions'};
 function fillFormulas(box){
   if(typeof katex==='undefined'){box.textContent='The formulas need an internet connection the first time.';return}
-  FXGROUPS.forEach(([name,ids])=>{
-    const g=document.createElement('div');g.className='bfg';
-    g.innerHTML=`<div class="bfn">${esc(name)}</div>`;
-    ids.forEach(id=>g.appendChild(formulaBox({id})));
-    box.appendChild(g);
+  box.textContent='';
+  const groups=!SOLO&&PSEL.size?TYPES.filter(t=>PSEL.has(t.n)).map(t=>[FXNAME[t.n],t.forms]):FXGROUPS;
+  const grp=name=>{const g=document.createElement('div');g.className='bfg';g.innerHTML=`<div class="bfn">${esc(name)}</div>`;box.appendChild(g);return g};
+  groups.forEach(([name,ids])=>{
+    const g=grp(name);
+    if(name==='Trig'){
+      const b=document.createElement('button');b.type='button';b.className='fbox bft';b.title='Show the six trig formulas';
+      katex.render('\\int \\operatorname{trig}(u)\\,du',b,KIN);
+      b.addEventListener('click',()=>{
+        box.textContent='';
+        const back=document.createElement('button');back.type='button';back.className='bfback';back.textContent='\u2190 All formulas';
+        back.addEventListener('click',()=>fillFormulas(box));
+        box.appendChild(back);
+        const t=grp('Trig');ids.forEach(id=>t.appendChild(formulaBox({id})));
+        box.scrollTop=0;
+      });
+      g.appendChild(b);
+    }else ids.forEach(id=>g.appendChild(formulaBox({id})));
   });
 }
 
