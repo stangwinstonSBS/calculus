@@ -2969,7 +2969,8 @@ function advQ(q){
 }
 // "Trig ID only": a problem that needs manipulating is in play only when it is trig that gets rewritten: a trig function
 // is in the problem (1/cos²x, tan x cos x, sec x(sec x + tan x)), or a trig identity does the rewriting (sin²x, tan²x).
-// Algebra-only rewrites ((x² + 1)², (x³ + 1)/x, e^x(1 + e^-x)) go. Problems that need no manipulating are not affected.
+// Algebra-only rewrites ((x² + 1)², (x³ + 1)/x, e^x(1 + e^-x)) go, and so do problems that need no rewriting, from
+// whatever other types are ticked: the box means trig rewrites only.
 const tidOn=()=>TID&&PSEL.has(3);
 function tidQ(q){
   if(q.TIDQ!==undefined)return q.TIDQ;
@@ -2986,7 +2987,7 @@ function tidQ(q){
 }
 const fitsQ=(q,w)=>{
   if(advQ(q)&&!advOn())return false;
-  if(tidOn()&&w.units.some(u=>u.m)&&!tidQ(q))return false;
+  if(tidOn()&&!(w.units.some(u=>u.m)&&tidQ(q)))return false;   // with "Trig ID only": trig rewrites and nothing else, whatever else is ticked
   const B=basicOn(),Pn=polyOn();
   if(q.P.b)return B&&fits(w.units,PSEL);
   if(!fits(w.units,PSEL))return false;
