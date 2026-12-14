@@ -454,6 +454,9 @@
   /* the misses a student has made with "Guide me": a red disc with a black rim, in front of the name */
   .bmiss{box-sizing:border-box;min-width:clamp(26px,2vw,46px);height:clamp(26px,2vw,46px);padding:0 .28em;border:clamp(2px,.16vw,4px) solid #000;border-radius:999px;background:#ff4f45;color:#000;font-weight:800;font-size:clamp(.95rem,1.25vw,1.9rem);line-height:1;display:grid;place-items:center;font-variant-numeric:tabular-nums}
   .bnw>.bmiss{flex:none;margin-right:clamp(2px,.3vw,8px)}
+  /* the formulas were opened for this problem: a yellow ring round the circle (a white circle when "Guide me" has not been used) */
+  .bmiss.fx{box-shadow:0 0 0 clamp(3px,.3vw,6px) #ffd21f;margin-left:clamp(4px,.35vw,8px);margin-right:clamp(6px,.5vw,12px)}
+  .bmiss.only{background:#fff}
   /* tap a name: the choices drop down under it */
   .bmenu{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:6px;padding:8px;background:#fff;border:1.5px solid #c7cdd9;border-radius:12px;box-shadow:0 6px 18px rgba(20,30,60,.25)}
   .bmenu .btool{white-space:nowrap}
@@ -3846,7 +3849,7 @@ function drawName(nb,i){
     const row=document.createElement('div');row.className='bmrow';menu.appendChild(row);
     [['Someone else','swap'],['Absent today','away'],['Keep','keep']].forEach(([txt,a])=>{
       const x=document.createElement('button');x.type='button';x.className='btool';x.textContent=txt;
-      x.addEventListener('click',()=>{if(a!=='keep'){swapStudent(i,a==='away');BMISS[i]=null}drawName(nb,i)});
+      x.addEventListener('click',()=>{if(a!=='keep'){swapStudent(i,a==='away');BMISS[i]=null;fxAway(i)}drawName(nb,i)});
       row.appendChild(x);
     });
     // or the teacher says who: everyone in the class who is not at the board now, one tap each
@@ -3857,7 +3860,7 @@ function drawName(nb,i){
       others.forEach(n=>{
         const x=document.createElement('button');x.type='button';x.className='btool bmn';x.textContent=n;
         if(t.absent.includes(n)){x.classList.add('away');x.title=n+' is marked absent today (tap to bring them up anyway)'}
-        x.addEventListener('click',()=>{setStudent(i,n);BMISS[i]=null;drawName(nb,i);boardSync()});
+        x.addEventListener('click',()=>{setStudent(i,n);BMISS[i]=null;fxAway(i);drawName(nb,i);boardSync()});
         list.appendChild(x);
       });
       menu.appendChild(list);
@@ -3966,6 +3969,7 @@ function boardSet(){
   // a student whose circle is ticked stays in the same column for this set too; the circles then start empty again
   const stay=BNOW.map((s,i)=>BKEEP[i]&&s&&i<set.length?s:null);
   BMISS=BMISS.map((m,i)=>stay[i]&&m?{n:0,on:m.on}:null);   // a student who stays: the count shows still, at 0 for the new problem
+  FXON=[];BFX=[];   // new problems: the formulas are put away, and the yellow rings go
   BNOW=[];BSKIP=[];BKEEP=[];
   const picking=BCLASS&&rosterOf(BCLASS).length>0,names=document.querySelectorAll('#bnamerow .bname');
   if(picking){
@@ -4094,7 +4098,10 @@ function buildCol(q,i,place){
     drawMode();
     // the formulas: the button at the top right of the writing space shows them under it, and puts them away again
     const fx=col.querySelector('.bfx'),fp=col.querySelector('.bfp');
-    const drawFx=()=>{const on=!!FXON[i];fx.setAttribute('aria-pressed',String(on));fp.hidden=!on;if(on&&!fp.firstChild)fillFormulas(fp)};
+    const drawFx=()=>{
+      const on=!!FXON[i];fx.setAttribute('aria-pressed',String(on));fp.hidden=!on;if(on&&!fp.firstChild)fillFormulas(fp);
+      if(on&&!SOLO&&!BFX[i]){BFX[i]=true;drawMiss(i)}   // the class board: the yellow ring by their name
+    };
     fx.addEventListener('click',()=>{FXON[i]=!FXON[i];drawFx()});
     drawFx();
 }
@@ -4179,12 +4186,19 @@ let BSTAG=false,BCOLQ=[];
 // BMISS[i]: the misses of the student in column i while using "Guide me" ({n, on}; on: they have used it). It is for
 // the problem in front of them: a new problem starts it at 0 again, and a new student starts without one.
 let BMISS=[];
+// BFX[i]: the student in column i opened the formulas for the problem in front of them (the class board only). Their
+// circle gets a yellow ring: they needed a formula. A new problem or a new student starts without it.
+let BFX=[];
+// a different student in column i, same problem: the formulas are put away and the yellow ring goes
+function fxAway(i){const c=document.querySelectorAll('#bcols .bcol')[i];if(FXON[i]&&c)c.querySelector('.bfx').click();BFX[i]=false}
 function drawMiss(i){
   const nb=SOLO?document.querySelector('#bcols .bcbar'):document.querySelectorAll('#bnamerow .bname')[i];if(!nb)return;   // one student: beside the column's buttons
-  let d=nb.querySelector('.bmiss');const m=BMISS[i];
-  if(!m||!m.on){if(d)d.remove();return}
+  let d=nb.querySelector('.bmiss');const m=BMISS[i],g=!!(m&&m.on),fx=!SOLO&&!!BFX[i];
+  if(!g&&!fx){if(d)d.remove();return}
   if(!d){d=document.createElement('span');d.className='bmiss';d.setAttribute('role','status');const w=SOLO?null:nb.querySelector('.bnw');if(w)w.insertBefore(d,w.firstChild);else if(SOLO)nb.insertBefore(d,nb.firstChild);else nb.appendChild(d)}
-  d.textContent=m.n;d.title=`${m.n} miss${m.n===1?'':'es'} with "Guide me"`;d.setAttribute('aria-label',d.title);
+  d.classList.toggle('fx',fx);d.classList.toggle('only',!g);
+  d.textContent=g?m.n:'';
+  d.title=[g?`${m.n} miss${m.n===1?'':'es'} with "Guide me"`:'',fx?'opened the formulas':''].filter(Boolean).join('; ');d.setAttribute('aria-label',d.title);
 }
 // the buttons that depend on what is showing: the top bar's two, and each column's
 function boardSync(){
@@ -4232,6 +4246,7 @@ function boardPickOne(i){
 function boardSwapCol(i,same){
   const cols=$('#bcols'),old=cols.children[i];if(!old)return;
   const q=boardPickOne(i);if(!q)return;
+  FXON[i]=false;BFX[i]=false;   // a new problem: the formulas are put away, and the yellow ring goes
   if(same){
     if(BMISS[i])BMISS[i].n=0;   // a new problem: the count starts at 0 again
     buildCol(q,i,col=>cols.replaceChild(col,old));
@@ -4256,7 +4271,7 @@ function boardSwapCol(i,same){
 $('#bshow').addEventListener('click',()=>boardShow($('#bshow').getAttribute('aria-pressed')!=='true'));
 $('#bnew').addEventListener('click',boardSet);
 $('#bclear').addEventListener('click',()=>BINK.forEach(k=>k.clear()));
-$('#bexit').addEventListener('click',()=>{goFull(false);$('#board').hidden=true;document.body.style.overflow='';$('#bcols').innerHTML='';BINK=[];BNOW=[];BKEEP=[];BMISS=[];document.querySelectorAll('#bnamerow .bmiss').forEach(d=>d.remove());drawClass()});
+$('#bexit').addEventListener('click',()=>{goFull(false);$('#board').hidden=true;document.body.style.overflow='';$('#bcols').innerHTML='';BINK=[];BNOW=[];BKEEP=[];BMISS=[];BFX=[];FXON=[];document.querySelectorAll('#bnamerow .bmiss').forEach(d=>d.remove());drawClass()});
 
 /* ----- ONE STUDENT, INSIDE THE PAGE: Practice (the ticked types), a problem from Section 7.2 or the extra problems, or
    the student's own integral. It is the class board itself with one column, moved into the page while it is in use, so
