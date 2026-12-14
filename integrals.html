@@ -4003,6 +4003,30 @@ function scrollBars(col,ink){
     b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
   });
 }
+// TOUCH TEST (for the teacher, with ?touchtest in the link): a box in the corner lists what the screen reports for each
+// touch: the kind (touch, pen, mouse), how broad it is at the start and at its broadest, and how many were down at once.
+// It is for setting up palm erase on a given board; nothing else changes.
+if(/[?&]touchtest\b/.test(location.search))(()=>{
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;max-width:46vw;background:rgba(20,24,34,.92);color:#fff;font:600 15px/1.35 ui-monospace,Consolas,monospace;padding:10px 12px;border-radius:10px;pointer-events:none;white-space:pre';
+  const place=()=>(document.fullscreenElement||document.body).appendChild(box);   // on top of the board when it fills the screen
+  document.addEventListener('DOMContentLoaded',place);if(document.body)place();
+  document.addEventListener('fullscreenchange',place);
+  const on=new Map(),log=[];let nmax=0;
+  const sz=e=>`${Math.round(e.width||0)}×${Math.round(e.height||0)}`;
+  const show=()=>{box.textContent='TOUCH TEST  (now down: '+on.size+')\n'+(log.length?log.join('\n'):'Touch the screen: a fingertip, then a palm.')};
+  show();
+  document.addEventListener('pointerdown',e=>{
+    on.set(e.pointerId,{t:e.pointerType,s:sz(e),w:e.width||0,h:e.height||0,p:e.pressure,with:on.size});nmax=Math.max(nmax,on.size);show();
+  },true);
+  document.addEventListener('pointermove',e=>{const o=on.get(e.pointerId);if(!o)return;if((e.width||0)*(e.height||0)>o.w*o.h){o.w=e.width||0;o.h=e.height||0}},true);
+  const up=e=>{
+    const o=on.get(e.pointerId);if(!o)return;on.delete(e.pointerId);
+    log.unshift(`${o.t}: start ${o.s}  broadest ${Math.round(o.w)}×${Math.round(o.h)}  pressure ${(+o.p||0).toFixed(2)}  others down ${o.with}`);
+    if(log.length>12)log.pop();show();
+  };
+  document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+})();
 /* ----- class board: picking students (optional). The page holds first names only (ROSTERS below); a change the teacher
    makes to a list is kept in that browser only. Turns are kept for the day: nobody goes again until everyone here has gone,
    and a later round puts together people who have not been up together. ----- */
