@@ -4003,29 +4003,39 @@ function scrollBars(col,ink){
     b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
   });
 }
-// TOUCH TEST (for the teacher, with ?touchtest in the link): a box in the corner lists what the screen reports for each
-// touch: the kind (touch, pen, mouse), how broad it is at the start and at its broadest, and how many were down at once.
-// It is for setting up palm erase on a given board; nothing else changes.
-if(/[?&]touchtest\b/.test(location.search))(()=>{
-  const box=document.createElement('div');
-  box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;max-width:46vw;background:rgba(20,24,34,.92);color:#fff;font:600 15px/1.35 ui-monospace,Consolas,monospace;padding:10px 12px;border-radius:10px;pointer-events:none;white-space:pre';
-  const place=()=>(document.fullscreenElement||document.body).appendChild(box);   // on top of the board when it fills the screen
-  document.addEventListener('DOMContentLoaded',place);if(document.body)place();
-  document.addEventListener('fullscreenchange',place);
-  const on=new Map(),log=[];let nmax=0;
+// TOUCH TEST (for the teacher: the button on the Experimental tab, or ?touchtest in the link): a box in the corner lists
+// what the screen reports for each touch: the kind (touch, pen, mouse), how broad it is at the start and at its broadest,
+// and how many others were down. It stays up on every tab, the full-screen class board too, until it is turned off or the
+// page is closed. It is for setting up palm erase on a given board; nothing else changes.
+window.touchTest=(()=>{
+  let box=null,txt,on=new Map(),log=[],nmax=0,told=null;
   const sz=e=>`${Math.round(e.width||0)}×${Math.round(e.height||0)}`;
-  const show=()=>{box.textContent='TOUCH TEST  (now down: '+on.size+')\n'+(log.length?log.join('\n'):'Touch the screen: a fingertip, then a palm.')};
-  show();
-  document.addEventListener('pointerdown',e=>{
-    on.set(e.pointerId,{t:e.pointerType,s:sz(e),w:e.width||0,h:e.height||0,p:e.pressure,with:on.size});nmax=Math.max(nmax,on.size);show();
-  },true);
-  document.addEventListener('pointermove',e=>{const o=on.get(e.pointerId);if(!o)return;if((e.width||0)*(e.height||0)>o.w*o.h){o.w=e.width||0;o.h=e.height||0}},true);
+  const show=()=>{txt.textContent='TOUCH TEST   down now: '+on.size+'   most at once: '+nmax+'\n'+(log.length?log.join('\n'):'Touch the screen: a fingertip, then a palm.')};
+  const place=()=>{if(box)(document.fullscreenElement||document.body).appendChild(box)};   // on top of the board when it fills the screen
+  const mine=e=>e.target&&e.target.closest&&e.target.closest('[data-tt]');                  // a tap on the box's own buttons is not listed
+  const down=e=>{if(mine(e))return;on.set(e.pointerId,{t:e.pointerType,s:sz(e),w:e.width||0,h:e.height||0,p:e.pressure,with:on.size});nmax=Math.max(nmax,on.size);show()};
+  const move=e=>{const o=on.get(e.pointerId);if(!o)return;if((e.width||0)*(e.height||0)>o.w*o.h){o.w=e.width||0;o.h=e.height||0}};
   const up=e=>{
     const o=on.get(e.pointerId);if(!o)return;on.delete(e.pointerId);
-    log.unshift(`${o.t}: start ${o.s}  broadest ${Math.round(o.w)}×${Math.round(o.h)}  pressure ${(+o.p||0).toFixed(2)}  others down ${o.with}`);
+    log.unshift(`${o.t}: start ${o.s}  broadest ${Math.round(o.w)}×${Math.round(o.h)}  pressure ${(+o.p||0).toFixed(2)}  others down ${o.with}${e.type==='pointercancel'?'  (cut off)':''}`);
     if(log.length>12)log.pop();show();
   };
-  document.addEventListener('pointerup',up,true);document.addEventListener('pointercancel',up,true);
+  const ears=f=>{[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up]].forEach(([n,h])=>document[f](n,h,true));document[f]('fullscreenchange',place)};
+  const set=v=>{
+    if(v&&!box){
+      box=document.createElement('div');box.id='ttbox';
+      box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;max-width:96vw;background:rgba(20,24,34,.92);color:#fff;font:600 15px/1.35 ui-monospace,Consolas,monospace;padding:10px 12px;border-radius:10px;pointer-events:none;white-space:pre';
+      txt=box.appendChild(document.createElement('div'));
+      const row=box.appendChild(document.createElement('div'));row.style.cssText='margin-top:8px;display:flex;gap:8px';
+      [['Clear',()=>{log=[];on.clear();nmax=0;show()}],['Turn off',()=>set(false)]].forEach(([t,f])=>{
+        const b=row.appendChild(document.createElement('button'));b.type='button';b.textContent=t;b.dataset.tt='1';
+        b.style.cssText='pointer-events:auto;font:600 15px "Segoe UI",sans-serif;color:#fff;background:#3a4560;border:1px solid #7f8cab;border-radius:8px;padding:8px 14px;cursor:pointer';b.addEventListener('click',f)});
+      log=[];on.clear();nmax=0;show();place();ears('addEventListener');
+    }else if(!v&&box){ears('removeEventListener');box.remove();box=null}
+    if(told)told(!!box);
+  };
+  if(/[?&]touchtest\b/.test(location.search)){if(document.body)set(true);else document.addEventListener('DOMContentLoaded',()=>set(true))}
+  return{set,on:()=>!!box,tell(f){told=f;f(!!box)}};
 })();
 /* ----- class board: picking students (optional). The page holds first names only (ROSTERS below); a change the teacher
    makes to a list is kept in that browser only. Turns are kept for the day: nobody goes again until everyone here has gone,
@@ -4826,6 +4836,10 @@ window.__types=function(){
 <!-- EXP-BEGIN: the Experimental tab. All of it is in this one style block and this one script block; nothing else on the page is changed. -->
 <style id="exp-style">
   /* Experimental tab: solve an integral by tapping (no typing) */
+  .xtt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:16px}
+  .xttn{font-size:.95rem;opacity:.85}
+  .xttp{flex:0 0 100%;height:300px;display:flex;align-items:center;justify-content:center;text-align:center;border:2px dashed #7f8cab;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+  .xttp[hidden]{display:none}
   #exp{margin-top:4px}
   #exp .btn{min-height:44px}
   #exp .xintro{color:var(--muted);margin:0 0 10px;max-width:62rem}
@@ -5689,6 +5703,13 @@ function buildPanel(){
   if(typeof katex==='undefined'){panel.innerHTML=NOKATEX;return}
   const S=problems();
   if(!S.length){panel.innerHTML='<div class="placeholder"><b>No problems for this tab yet.</b></div>';return}
+  // the touch test (for the teacher): its switch, and a place to touch that does not scroll the page
+  if(window.touchTest){
+    const tt=panel.appendChild(mk('div','card xtt')),sw=tt.appendChild(mkb('btn alt')),note=tt.appendChild(mk('span','xttn')),pad=tt.appendChild(mk('div','xttp','Touch here: one fingertip, then a flat palm, then two fingers.'));
+    sw.dataset.tt='1';sw.addEventListener('click',()=>window.touchTest.set(!window.touchTest.on()));
+    window.touchTest.tell(on=>{sw.textContent=on?'Turn off touch test':'Turn on touch test';sw.setAttribute('aria-pressed',String(on));pad.hidden=!on;
+      note.textContent=on?'It stays on when you go to Class board, so you can try it there too.':'For Mr. Winston: shows what this screen reports for a finger and a palm.'});
+  }
   panel.appendChild(mk('div','ask','Experimental: solve an integral by tapping. Nothing to type.'));
   panel.appendChild(mk('p','xintro','The same problems can be worked in several ways. Try each way and see which one feels most like working on paper.'));
   const modes=panel.appendChild(mk('div','xmodes'));modes.setAttribute('role','radiogroup');modes.setAttribute('aria-label','How to work');
