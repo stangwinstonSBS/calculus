@@ -3821,6 +3821,17 @@ const PENICON={
   undo:svgIcon('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
   bin:svgIcon('<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>')
 };
+// PALM OR FINGERTIP: measured on Mr. Winston's BenQ, 12/16/2026: a fingertip is reported 2 to 3 wide, a flat palm 18 to 31 (a large hand, so the cutoff is well below that).
+// Other screens differ (a phone or a touch laptop reports a fingertip 15 to 50 wide, which must go on writing), so a broad
+// touch is taken for a palm only on a screen that has shown it reports fingertips as fine points: at least 3 of its last
+// 30 touches, and a third of them. Any tap counts, so the taps that open the board are enough. It is remembered.
+const PALM={FINE:5,BROAD:9,last:null,
+  size:e=>Math.max(e.width||0,e.height||0),
+  list(){if(!this.last){const v=lsGet('winston.touches',[]);this.last=Array.isArray(v)?v.filter(n=>typeof n==='number').slice(-30):[]}return this.last},
+  ready(){const l=this.list(),f=l.filter(n=>n<=this.FINE).length;return f>=3&&f*3>=l.length},
+  is(e){return e.pointerType==='touch'&&this.size(e)>=this.BROAD&&this.ready()},
+  see(e){if(e.pointerType!=='touch'||!(this.size(e)>1)||this.is(e))return;const l=this.list();l.push(Math.round(this.size(e)));if(l.length>30)l.shift();lsSet('winston.touches',l)}};
+document.addEventListener('pointerdown',e=>PALM.see(e),true);
 // A stroke is {e, p}: p its points (as fractions of the space), e true for a stroke of the eraser. The eraser is a broad
 // brush that rubs out whatever is under it; it is kept as a stroke too, so the picture comes back right after a resize.
 // The ink is kept sharp and smooth three ways: the canvas has at least twice as many dots as the screen shows (so edges are
@@ -3843,8 +3854,24 @@ function inkOn(cv,color,size){
   // writes, as before), and a very broad touch (a palm, if the board says how broad) never starts one. The first finger's
   // bit of line, drawn before the second came down, is taken back.
   const tp=new Map(),TWOMS=150,BIG=60,MOVE=10;let G=null;   // pn: the pen size new strokes get (a stroke keeps the size it was written with)
+  // PALM ERASE: a palm that wipes rubs out what is under it, whatever tool is picked, and the pen is still the pen afterwards.
+  // It starts once the palm has slid a little, so a hand that only rests on the board takes nothing away; a palm that comes
+  // down while the student is in the middle of a line is left out altogether. A palm can be reported in bits: small touches
+  // that come just before it, with it or just after it belong to it, and do not write.
+  const pm=new Map(),SLIDE=8;let pend=null;   // pm: the palms that are down; pend: where and when the last one lifted
+  const takeOff=(id,o)=>{   // what this touch has drawn so far comes off again
+    const s0=live.get(id);if(!s0)return;live.delete(id);
+    if(o.n===0){const k=strokes.lastIndexOf(s0);if(k>=0)strokes.splice(k,1);const j=hist.lastIndexOf(s0);if(j>=0)hist.splice(j,1)}
+    else s0.p.length=o.n;     // it was carrying on an earlier line: back to where that line was
+    redraw();
+  };
+  const palmDown=(e,q,now)=>{
+    let dead=false;
+    [...tp].forEach(([id,o])=>{if(id===e.pointerId||!live.has(id))return;if(now-o.t<200)takeOff(id,o);else dead=true});
+    pm.set(e.pointerId,{q,x:e.clientX,y:e.clientY,t:now,dead,s:null});
+  };
   const col=()=>Math.min(w,window.innerWidth/3);   // widths go by a third of the screen, so one wide column does not get a fat pen
-  const lw=s=>s.e?Math.max(34,col()/11):penW(col(),s.n);
+  const lw=s=>s.b?Math.max(48,col()/6):s.e?Math.max(34,col()/11):penW(col(),s.n);   // b: a palm's wipe
   const tool=s=>{ctx.globalCompositeOperation=s.e?'destination-out':'source-over';ctx.lineWidth=lw(s);if(!s.e&&s.c){ctx.strokeStyle=s.c;ctx.fillStyle=s.c}};
   const X=q=>(q[0]-ox)*w,Y=q=>(q[1]-oy)*h,mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
   // a whole stroke: to the midpoint of each pair of points, curving through the points themselves
@@ -3894,19 +3921,23 @@ function inkOn(cv,color,size){
     if(e.button>0)return;e.preventDefault();
     try{cv.setPointerCapture(e.pointerId)}catch(er){}
     const q=at(e),now=performance.now(),reach=Math.max(24,col()/16);
-    const touch=e.pointerType==='touch',big=touch&&Math.max(e.width||0,e.height||0)>BIG;
+    const touch=e.pointerType==='touch';let palm=PALM.is(e);const big=palm||touch&&PALM.size(e)>BIG;
     if(touch){
+      if(G&&palm&&!G.on&&now-tp.get(G.ids[0]).t<200)G=null;   // not two fingers: the first bits of a palm
       if(G){G.more=true;return}   // another finger during a pan: nothing
+      if(!palm){
+        if(pend&&now-pend.t<200&&Math.hypot(e.clientX-pend.x,e.clientY-pend.y)<col()/4)palm=true;   // the same wipe, carried on
+        else for(const p of pm.values()){
+          if(p.dead)continue;
+          if(p.s||now-p.t<120)return;   // a bit of the palm that is down
+          p.dead=true;                  // the hand is only resting: this finger writes
+        }
+      }
+      if(palm){palmDown(e,q,now);return}
       const me={x:e.clientX,y:e.clientY,t:now,big};tp.set(e.pointerId,me);
       const others=[...tp].filter(([id])=>id!==e.pointerId);
       if(!big&&others.length===1&&!others[0][1].big&&now-others[0][1].t<=TWOMS){
-        const[oid,o]=others[0],s0=live.get(oid);
-        if(s0){   // the first finger's start of a line comes off again
-          live.delete(oid);
-          if(o.n===0){const k=strokes.lastIndexOf(s0);if(k>=0)strokes.splice(k,1);const j=hist.lastIndexOf(s0);if(j>=0)hist.splice(j,1)}
-          else s0.p.length=o.n;   // it was carrying on an earlier line: back to where that line was
-          redraw();
-        }
+        const[oid,o]=others[0];takeOff(oid,o);   // the first finger's start of a line comes off again
         G={ids:[oid,e.pointerId],a0:[o.x,o.y],b0:[me.x,me.y],on:false};
         return;
       }
@@ -3915,7 +3946,7 @@ function inkOn(cv,color,size){
     for(let j=gone.length-1;j>=0;j--){
       const g=gone[j];
       if(now-g.t>GAPMS){gone.splice(j,1);continue}
-      if(g.s.e!==erasing)continue;
+      if(g.s.b||g.s.e!==erasing)continue;
       const d=Math.hypot((q[0]-g.q[0])*w,(q[1]-g.q[1])*h);
       if(d<best){best=d;k=j}
     }
@@ -3940,6 +3971,14 @@ function inkOn(cv,color,size){
       pan(G.o0[0]-(m[0]-G.m0[0])/w,G.o0[1]-(m[1]-G.m0[1])/h);   // the writing follows the fingers
       return;
     }
+    if(t&&!G&&!pm.has(e.pointerId)&&performance.now()-t.t<300&&PALM.is(e)){   // it came down on its edge and is a palm after all
+      takeOff(e.pointerId,t);tp.delete(e.pointerId);palmDown(e,at(e),t.t);
+    }
+    const pl=pm.get(e.pointerId);
+    if(pl&&!pl.s){
+      e.preventDefault();if(pl.dead||Math.hypot(e.clientX-pl.x,e.clientY-pl.y)<SLIDE)return;
+      pl.s={e:true,b:true,n:pn,c:pc,p:[pl.q]};strokes.push(pl.s);hist.push(pl.s);live.set(e.pointerId,pl.s);draw(pl.s);
+    }
     const s=live.get(e.pointerId);if(!s)return;e.preventDefault();
     const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
     (evs.length?evs:[e]).forEach(ev=>{
@@ -3951,13 +3990,14 @@ function inkOn(cv,color,size){
   });
   const end=e=>{
     tp.delete(e.pointerId);
+    const pl=pm.get(e.pointerId);if(pl){pm.delete(e.pointerId);if(pl.s)pend={t:performance.now(),x:e.clientX,y:e.clientY}}
     if(G&&!G.ids.some(id=>tp.has(id)))G=null;   // the pan is over when both fingers are up
     const s=live.get(e.pointerId);if(s){tail(s);gone.push({s,t:performance.now(),q:s.p[s.p.length-1]})}live.delete(e.pointerId);
   };
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);else window.addEventListener('resize',fit);
   fit();requestAnimationFrame(fit);   // now (so the first touch lands right) and again once the page has settled
-  return{clear(){if(strokes.length)hist.push({bin:strokes.slice()});strokes.length=0;live.clear();gone.length=0;redraw()},
+  return{clear(){if(strokes.length)hist.push({bin:strokes.slice()});strokes.length=0;live.clear();gone.length=0;pm.forEach(p=>{p.dead=true});redraw()},
     // the last thing done comes off: a stroke (pen or eraser), or a bin (its strokes come back)
     undo(){
       const a=hist.pop();if(!a)return false;
@@ -4013,11 +4053,11 @@ window.touchTest=(()=>{
   const show=()=>{txt.textContent='TOUCH TEST   down now: '+on.size+'   most at once: '+nmax+'\n'+(log.length?log.join('\n'):'Touch the screen: a fingertip, then a palm.')};
   const place=()=>{if(box)(document.fullscreenElement||document.body).appendChild(box)};   // on top of the board when it fills the screen
   const mine=e=>e.target&&e.target.closest&&e.target.closest('[data-tt]');                  // a tap on the box's own buttons is not listed
-  const down=e=>{if(mine(e))return;on.set(e.pointerId,{t:e.pointerType,s:sz(e),w:e.width||0,h:e.height||0,p:e.pressure,with:on.size});nmax=Math.max(nmax,on.size);show()};
+  const down=e=>{if(mine(e))return;on.set(e.pointerId,{palm:PALM.is(e),t:e.pointerType,s:sz(e),w:e.width||0,h:e.height||0,p:e.pressure,with:on.size});nmax=Math.max(nmax,on.size);show()};
   const move=e=>{const o=on.get(e.pointerId);if(!o)return;if((e.width||0)*(e.height||0)>o.w*o.h){o.w=e.width||0;o.h=e.height||0}};
   const up=e=>{
     const o=on.get(e.pointerId);if(!o)return;on.delete(e.pointerId);
-    log.unshift(`${o.t}: start ${o.s}  broadest ${Math.round(o.w)}×${Math.round(o.h)}  pressure ${(+o.p||0).toFixed(2)}  others down ${o.with}${e.type==='pointercancel'?'  (cut off)':''}`);
+    log.unshift(`${o.palm||o.t==='touch'&&PALM.ready()&&Math.max(o.w,o.h)>=PALM.BROAD?'PALM ':''}${o.t}: start ${o.s}  broadest ${Math.round(o.w)}×${Math.round(o.h)}  pressure ${(+o.p||0).toFixed(2)}  others down ${o.with}${e.type==='pointercancel'?'  (cut off)':''}`);
     if(log.length>12)log.pop();show();
   };
   const ears=f=>{[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up]].forEach(([n,h])=>document[f](n,h,true));document[f]('fullscreenchange',place)};
@@ -4767,6 +4807,7 @@ function fillFormulas(box){
   board.addEventListener('pointerdown',e=>{
     if(e.button>0||!e.target||!e.target.closest)return;
     let b=e.target.closest('button'),t=e.target;
+    if(PALM.is(e)){if(b)held.set(e.pointerId,{b,t,palm:true});return}   // a palm never presses a button (the bin is near the writing)
     if(!b){
       if(e.target.closest('.bsteps,.bmenu,.bguide,.bfp,textarea,input'))return;   // a place that scrolls or takes typing: left alone
       b=nearest(e.clientX,e.clientY);t=b;
@@ -4778,6 +4819,7 @@ function fillFormulas(box){
   const done=(e,press)=>{
     const h=held.get(e.pointerId);if(!h)return;
     held.delete(e.pointerId);
+    if(h.palm){eat={x:e.clientX,y:e.clientY,t:performance.now()};return}
     if(![...held.values()].some(o=>o.b===h.b))setTimeout(()=>h.b.classList.remove('tapdn'),140);
     if(!press||!ok(h.b)||gap(h.b,e.clientX,e.clientY)>SLIDE)return;
     const now=performance.now(),x=e.clientX,y=e.clientY;
